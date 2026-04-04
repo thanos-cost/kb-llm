@@ -12,7 +12,7 @@ This roadmap delivers a personal knowledge base compiler where raw sources go in
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation and Safety** - Vault scaffolding, frontmatter schema, compile state format, raw source protection guarantees
+- [x] **Phase 1: Foundation and Safety** - Vault scaffolding, frontmatter schema, compile state format, raw source protection guarantees (completed 2026-04-04)
 - [ ] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes
 - [ ] **Phase 3: Incremental Compilation** - Hash-based change detection so only new/modified sources are recompiled
 - [ ] **Phase 4: Operational Features** - Query flow, dual views, health checks, and report export
@@ -88,7 +88,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and Safety | 0/3 | Planning complete | - |
+| 1. Foundation and Safety | 0/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 0/? | Not started | - |
 | 3. Incremental Compilation | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
