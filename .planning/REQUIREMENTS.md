@@ -65,8 +65,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Raw Source Protection
 
-- [ ] **SAFE-01**: The system never modifies, moves, or deletes files in `raw/` -- this is an inviolable boundary
-- [ ] **SAFE-02**: Compiled output is written atomically -- partial compilation failures do not leave corrupted wiki pages
+- [x] **SAFE-01**: The system never modifies, moves, or deletes files in `raw/` -- this is an inviolable boundary
+- [x] **SAFE-02**: Compiled output is written atomically -- partial compilation failures do not leave corrupted wiki pages
 
 ## v2 Requirements
 
@@ -144,8 +144,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REPT-01 | Phase 4 | Pending |
 | REPT-02 | Phase 4 | Pending |
 | REPT-03 | Phase 4 | Pending |
-| SAFE-01 | Phase 1 | Pending |
-| SAFE-02 | Phase 1 | Pending |
+| SAFE-01 | Phase 1 | Complete |
+| SAFE-02 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 34 total
