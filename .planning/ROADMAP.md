@@ -32,9 +32,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Bootstrap kb-tools project, define Zod schemas and type contracts, implement frontmatter and state helpers
-- [ ] 01-02-PLAN.md -- Implement raw boundary guard, atomic writes, config management, and vault structure creation
-- [ ] 01-03-PLAN.md -- Wire CLI entry point with init and validate commands, integration tests
+- [x] 01-01-PLAN.md -- Bootstrap kb-tools project, define Zod schemas and type contracts, implement frontmatter and state helpers
+- [x] 01-02-PLAN.md -- Implement raw boundary guard, atomic writes, config management, and vault structure creation
+- [x] 01-03-PLAN.md -- Wire CLI entry point with init and validate commands, integration tests
 
 ### Phase 2: Core Compilation Pipeline
 **Goal**: Users can compile a topic's raw sources and get well-structured, interlinked wiki pages with validated wikilinks, correct frontmatter, and up-to-date indexes
@@ -46,11 +46,12 @@ Plans:
   3. Compiled pages contain [[wikilinks]] between related concepts and back to raw source files -- all links resolve to actual files, and broken links are caught in a validation report before writing
   4. Per-topic index and master index are regenerated after every compile, listing all concepts with summaries and navigation links
   5. Prompt templates exist as self-contained markdown files in prompts/ -- one per operation type -- and compilation uses the reference prompt template by default
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md -- Type contracts, link validator, index generator, token counter, and prompt loader utility modules with unit tests
+- [ ] 02-02-PLAN.md -- LLM subprocess wrapper, compiler orchestrator pipeline, and compile-reference.md prompt template with integration tests
+- [ ] 02-03-PLAN.md -- CLI compile command, init prompt template creation, and end-to-end human verification
 
 ### Phase 3: Incremental Compilation
 **Goal**: Recompilation is fast and cheap -- only new or changed raw sources are processed, and prompt changes correctly invalidate affected pages
@@ -88,7 +89,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and Safety | 0/3 | Complete    | 2026-04-04 |
-| 2. Core Compilation Pipeline | 0/? | Not started | - |
+| 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
+| 2. Core Compilation Pipeline | 0/3 | Planned | - |
 | 3. Incremental Compilation | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
