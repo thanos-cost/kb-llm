@@ -68,3 +68,27 @@ export const EMPTY_STATE: CompileState = {
   version: 1,
   topics: {},
 };
+
+// --- Compile Output Schema ---
+// Defines the JSON structure returned by the LLM via --json-schema.
+// Each page has a filename, concepts list, raw_sources list, and markdown content.
+
+export const CompilePageSchema = z.object({
+  filename: z.string().describe('Kebab-case filename without .md extension'),
+  concepts: z.array(z.string()).min(1),
+  raw_sources: z.array(z.string()).min(1),
+  content: z.string().describe('Full markdown content of the wiki page (no frontmatter)'),
+});
+
+export const CompileOutputSchema = z.object({
+  pages: z.array(CompilePageSchema).min(1),
+  connections: z.object({
+    content: z.string().describe('Full markdown content of connections.md'),
+  }),
+  topic_index: z.object({
+    content: z.string().describe('Full markdown content of the topic index'),
+  }),
+});
+
+export type CompilePage = z.infer<typeof CompilePageSchema>;
+export type CompileOutput = z.infer<typeof CompileOutputSchema>;
