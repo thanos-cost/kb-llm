@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+/**
+ * CLI entry point for kb-tools.
+ *
+ * Uses Commander.js to register subcommands. Each command is implemented
+ * in its own file under src/commands/ and imported here for registration.
+ *
+ * Usage:
+ *   kb init --vault-path <path>   Create kb/ folder structure in an Obsidian vault
+ *   kb validate                   Validate frontmatter across all wiki pages
+ */
+
+import { Command } from 'commander';
+import { initCommand } from './commands/init.js';
+import { validateCommand } from './commands/validate.js';
+
+const program = new Command();
+
+program
+  .name('kb')
+  .description('LLM Knowledge Base CLI toolkit')
+  .version('0.1.0');
+
+program
+  .command('init')
+  .description('Initialize kb/ folder structure in an Obsidian vault')
+  .option('--vault-path <path>', 'Path to the Obsidian vault (non-interactive)')
+  .option('--json', 'Output results as JSON')
+  .action(initCommand);
+
+program
+  .command('validate')
+  .description('Validate frontmatter across all wiki pages')
+  .option('--json', 'Output results as JSON')
+  .action(validateCommand);
+
+program.parse();
