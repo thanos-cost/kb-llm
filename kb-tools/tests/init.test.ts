@@ -24,6 +24,7 @@ import { writeState, readState } from '../src/lib/state.js';
 import { saveConfig, loadConfig, CONFIG_FILENAME } from '../src/lib/config.js';
 import { parseFrontmatter } from '../src/lib/frontmatter.js';
 import { EMPTY_STATE } from '../src/types/index.js';
+import { initCommand } from '../src/commands/init.js';
 
 // Each test gets a fresh temp directory simulating a vault
 let tmpDir: string;
@@ -128,6 +129,21 @@ describe('kb init integration', () => {
     // State file still valid
     const state = await readState(statePath);
     expect(state).toEqual(EMPTY_STATE);
+  });
+
+  test('init creates compile-reference.md prompt template in kb/prompts/', async () => {
+    // Run the actual init command against our temp directory
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    // Verify the prompt template was created
+    const promptPath = path.join(kbRoot, 'prompts', 'compile-reference.md');
+    const content = await fs.readFile(promptPath, 'utf8');
+
+    // Check for the prompt heading
+    expect(content).toContain('# Compile Reference Wiki');
+
+    // Check that linking rules are present
+    expect(content).toContain('[[concept-name]]');
   });
 
   test('validate passes on valid frontmatter', async () => {

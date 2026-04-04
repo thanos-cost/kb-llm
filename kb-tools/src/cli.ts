@@ -8,11 +8,13 @@
  * Usage:
  *   kb init --vault-path <path>   Create kb/ folder structure in an Obsidian vault
  *   kb validate                   Validate frontmatter across all wiki pages
+ *   kb compile <topic>            Compile a topic's raw sources into wiki pages
  */
 
 import { Command } from 'commander';
 import { initCommand } from './commands/init.js';
 import { validateCommand } from './commands/validate.js';
+import { compileCommand } from './commands/compile.js';
 
 const program = new Command();
 
@@ -33,5 +35,13 @@ program
   .description('Validate frontmatter across all wiki pages')
   .option('--json', 'Output results as JSON')
   .action(validateCommand);
+
+program
+  .command('compile')
+  .description('Compile a topic\'s raw sources into wiki pages')
+  .argument('<topic>', 'Topic name (must match a directory in raw/)')
+  .option('--prompt <name>', 'Prompt template name (default: compile-reference)')
+  .option('--json', 'Output results as JSON')
+  .action(compileCommand);
 
 program.parse();

@@ -16,6 +16,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import url from 'node:url';
 import readline from 'node:readline/promises';
 import { createVaultStructure, resolveKbRoot } from '../lib/vault.js';
 import { safeWrite } from '../lib/safety.js';
@@ -164,6 +165,31 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   const readmePath = path.join(kbRoot, 'README.md');
   await safeWrite(readmePath, README_CONTENT, vaultPath);
 
+  // Step 5b: Copy compile-reference.md prompt template to vault
+  let promptContent: string;
+  try {
+    const promptSrcPath = path.join(
+      path.dirname(url.fileURLToPath(import.meta.url)),
+      '..', 'prompts', 'compile-reference.md',
+    );
+    promptContent = await fs.readFile(promptSrcPath, 'utf8');
+  } catch {
+    // Fallback: minimal prompt if the bundled template cannot be found
+    promptContent = [
+      '# Compile Reference Wiki',
+      '',
+      '<!-- Run kb init again after installation to get the full prompt template. -->',
+      '',
+      'Compile raw source material into structured reference wiki pages.',
+      'Create one page per concept with [[concept-name]] wikilinks.',
+    ].join('\n');
+  }
+  await safeWrite(
+    path.join(kbRoot, 'prompts', 'compile-reference.md'),
+    promptContent,
+    vaultPath,
+  );
+
   // Step 6: Write empty compile state
   const statePath = path.join(kbRoot, '.compile-state.json');
   await writeState(statePath, EMPTY_STATE);
@@ -182,6 +208,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/prompts/',
       'kb/reports/',
       'kb/README.md',
+      'kb/prompts/compile-reference.md',
       'kb/.compile-state.json',
       '.kbrc.json',
     ],
