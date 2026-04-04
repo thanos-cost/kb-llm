@@ -1,7 +1,7 @@
 # Requirements: LLM Knowledge Base System
 
 **Defined:** 2026-04-04
-**Core Value:** Raw sources go in, structured interlinked knowledge comes out — the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
+**Core Value:** Raw sources go in, structured interlinked knowledge comes out -- the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
 
 ## v1 Requirements
 
@@ -10,7 +10,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Foundation
 
 - [ ] **FOUND-01**: System scaffolds the `kb/` folder structure inside an Obsidian vault with `raw/`, `wiki/`, `index/`, `prompts/`, and `reports/` directories
-- [ ] **FOUND-02**: README.md at `kb/` root serves as the master skill file — describes conventions, operations, and routing for any LLM agent
+- [ ] **FOUND-02**: README.md at `kb/` root serves as the master skill file -- describes conventions, operations, and routing for any LLM agent
 - [ ] **FOUND-03**: Frontmatter schema is defined and enforced (source, view, compiled date, raw_sources, concepts) via Zod validation
 - [ ] **FOUND-04**: Compilation state file (`.compile-state.json`) tracks file hashes, prompt hashes, and compile timestamps
 
@@ -21,14 +21,14 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **COMP-03**: Every compiled wiki page includes correct YAML frontmatter (source: agent, view, compiled date, raw_sources list, concepts list)
 - [ ] **COMP-04**: Compilation generates `[[wikilinks]]` between related concepts within the same topic
 - [ ] **COMP-05**: Compilation generates `[[wikilinks]]` from wiki pages back to their raw source files
-- [ ] **COMP-06**: Per-topic index is regenerated after every compile — lists all concepts with summaries and navigation links
-- [ ] **COMP-07**: Master index is regenerated after every compile — lists all topics with concept counts and freshness indicators
-- [ ] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` — one for each operation type (compile-reference, compile-learning, query, health-check, report)
+- [ ] **COMP-06**: Per-topic index is regenerated after every compile -- lists all concepts with summaries and navigation links
+- [ ] **COMP-07**: Master index is regenerated after every compile -- lists all topics with concept counts and freshness indicators
+- [ ] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile-reference, compile-learning, query, health-check, report)
 
 ### Incremental Compilation
 
 - [ ] **INCR-01**: System detects new and modified raw sources via SHA-256 content hashing (not timestamps)
-- [ ] **INCR-02**: Recompilation processes only changed/new raw sources — unchanged sources are skipped
+- [ ] **INCR-02**: Recompilation processes only changed/new raw sources -- unchanged sources are skipped
 - [ ] **INCR-03**: When a compilation prompt changes, all wiki pages compiled with that prompt are invalidated and recompiled
 - [ ] **INCR-04**: User can force a full recompilation of a topic regardless of change detection
 
@@ -41,20 +41,20 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Query Flow
 
-- [ ] **QURY-01**: User can query the knowledge base and get synthesized answers using the layered flow: index → wiki → raw drill-down
-- [ ] **QURY-02**: Query prompt template instructs the LLM to start at indexes and drill down only as needed — not context-stuff everything
+- [ ] **QURY-01**: User can query the knowledge base and get synthesized answers using the layered flow: index -> wiki -> raw drill-down
+- [ ] **QURY-02**: Query prompt template instructs the LLM to start at indexes and drill down only as needed -- not context-stuff everything
 - [ ] **QURY-03**: Query response cites which wiki pages and raw sources were consulted
 
 ### Dual Views
 
-- [ ] **VIEW-01**: User can compile a topic using the learning prompt — producing narrative, explanatory, human-optimized wiki pages
+- [ ] **VIEW-01**: User can compile a topic using the learning prompt -- producing narrative, explanatory, human-optimized wiki pages
 - [ ] **VIEW-02**: Reference and learning views coexist for the same topic in separate directories (`reference/`, `learning/`)
 - [ ] **VIEW-03**: Both views are generated from the same raw sources using different prompt templates
 
 ### Health Checks
 
-- [ ] **HLTH-01**: User can audit a topic for gaps — concepts mentioned in raw sources but missing from wiki
-- [ ] **HLTH-02**: User can audit a topic for staleness — wiki pages compiled from sources that have since changed
+- [ ] **HLTH-01**: User can audit a topic for gaps -- concepts mentioned in raw sources but missing from wiki
+- [ ] **HLTH-02**: User can audit a topic for staleness -- wiki pages compiled from sources that have since changed
 - [ ] **HLTH-03**: Health check results are written to `reports/` as persistent markdown
 
 ### Reports
@@ -65,8 +65,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Raw Source Protection
 
-- [ ] **SAFE-01**: The system never modifies, moves, or deletes files in `raw/` — this is an inviolable boundary
-- [ ] **SAFE-02**: Compiled output is written atomically — partial compilation failures do not leave corrupted wiki pages
+- [ ] **SAFE-01**: The system never modifies, moves, or deletes files in `raw/` -- this is an inviolable boundary
+- [ ] **SAFE-02**: Compiled output is written atomically -- partial compilation failures do not leave corrupted wiki pages
 
 ## v2 Requirements
 
@@ -76,13 +76,13 @@ Deferred to future release. Tracked but not in current roadmap.
 
 - **SCAL-01**: Topics with 150+ sources automatically suggest sub-topic splitting
 - **SCAL-02**: Chunked compilation for topics exceeding context window limits
-- **SCAL-03**: Cross-topic dependency tracking — recompile Topic B when Topic A references change
+- **SCAL-03**: Cross-topic dependency tracking -- recompile Topic B when Topic A references change
 
 ### Integrations
 
-- **INTG-01**: Obsidian Web Clipper configured for one-click article → `raw/` ingestion
+- **INTG-01**: Obsidian Web Clipper configured for one-click article -> `raw/` ingestion
 - **INTG-02**: Git version control with meaningful commit messages after each compile
-- **INTG-03**: Claude Code memory bridge — `CLAUDE.md` references `kb/index/` for project context
+- **INTG-03**: Claude Code memory bridge -- `CLAUDE.md` references `kb/index/` for project context
 
 ### Advanced Operations
 
@@ -94,12 +94,12 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Feature | Reason |
 |---------|--------|
-| Vector database / RAG pipeline | Structured text + wikilinks replaces vector search — core architectural thesis |
+| Vector database / RAG pipeline | Structured text + wikilinks replaces vector search -- core architectural thesis |
 | Real-time file watching | Compilation is user-triggered batch; avoids wasted tokens on partial saves |
 | Obsidian plugin development | Using native Obsidian features only; no custom plugin maintenance burden |
 | Custom web UI | Obsidian handles browsing; Claude Code/Cowork handle operations |
 | Multi-user collaboration | Personal knowledge base; share via git if needed |
-| Automatic web scraping | User curates sources; LLM compiles — clear role separation |
+| Automatic web scraping | User curates sources; LLM compiles -- clear role separation |
 | Chat history persistence | Valuable Q&A becomes reports; ephemeral questions stay ephemeral |
 | Fine-tuning pipeline | Context window approach works at personal scale; post-v1 when justified |
 | Marp slide generation | Presentation layer can be added as a prompt template later |
@@ -112,46 +112,46 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | TBD | Pending |
-| FOUND-02 | TBD | Pending |
-| FOUND-03 | TBD | Pending |
-| FOUND-04 | TBD | Pending |
-| COMP-01 | TBD | Pending |
-| COMP-02 | TBD | Pending |
-| COMP-03 | TBD | Pending |
-| COMP-04 | TBD | Pending |
-| COMP-05 | TBD | Pending |
-| COMP-06 | TBD | Pending |
-| COMP-07 | TBD | Pending |
-| COMP-08 | TBD | Pending |
-| INCR-01 | TBD | Pending |
-| INCR-02 | TBD | Pending |
-| INCR-03 | TBD | Pending |
-| INCR-04 | TBD | Pending |
-| LINK-01 | TBD | Pending |
-| LINK-02 | TBD | Pending |
-| LINK-03 | TBD | Pending |
-| LINK-04 | TBD | Pending |
-| QURY-01 | TBD | Pending |
-| QURY-02 | TBD | Pending |
-| QURY-03 | TBD | Pending |
-| VIEW-01 | TBD | Pending |
-| VIEW-02 | TBD | Pending |
-| VIEW-03 | TBD | Pending |
-| HLTH-01 | TBD | Pending |
-| HLTH-02 | TBD | Pending |
-| HLTH-03 | TBD | Pending |
-| REPT-01 | TBD | Pending |
-| REPT-02 | TBD | Pending |
-| REPT-03 | TBD | Pending |
-| SAFE-01 | TBD | Pending |
-| SAFE-02 | TBD | Pending |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Pending |
+| COMP-01 | Phase 2 | Pending |
+| COMP-02 | Phase 2 | Pending |
+| COMP-03 | Phase 2 | Pending |
+| COMP-04 | Phase 2 | Pending |
+| COMP-05 | Phase 2 | Pending |
+| COMP-06 | Phase 2 | Pending |
+| COMP-07 | Phase 2 | Pending |
+| COMP-08 | Phase 2 | Pending |
+| INCR-01 | Phase 3 | Pending |
+| INCR-02 | Phase 3 | Pending |
+| INCR-03 | Phase 3 | Pending |
+| INCR-04 | Phase 3 | Pending |
+| LINK-01 | Phase 2 | Pending |
+| LINK-02 | Phase 2 | Pending |
+| LINK-03 | Phase 2 | Pending |
+| LINK-04 | Phase 2 | Pending |
+| QURY-01 | Phase 4 | Pending |
+| QURY-02 | Phase 4 | Pending |
+| QURY-03 | Phase 4 | Pending |
+| VIEW-01 | Phase 4 | Pending |
+| VIEW-02 | Phase 4 | Pending |
+| VIEW-03 | Phase 4 | Pending |
+| HLTH-01 | Phase 4 | Pending |
+| HLTH-02 | Phase 4 | Pending |
+| HLTH-03 | Phase 4 | Pending |
+| REPT-01 | Phase 4 | Pending |
+| REPT-02 | Phase 4 | Pending |
+| REPT-03 | Phase 4 | Pending |
+| SAFE-01 | Phase 1 | Pending |
+| SAFE-02 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 34 total
-- Mapped to phases: 0
-- Unmapped: 34 (awaiting roadmap)
+- Mapped to phases: 34
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-04*
-*Last updated: 2026-04-04 after initial definition*
+*Last updated: 2026-04-04 after roadmap creation*
