@@ -11,8 +11,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **FOUND-01**: System scaffolds the `kb/` folder structure inside an Obsidian vault with `raw/`, `wiki/`, `index/`, `prompts/`, and `reports/` directories
 - [ ] **FOUND-02**: README.md at `kb/` root serves as the master skill file -- describes conventions, operations, and routing for any LLM agent
-- [ ] **FOUND-03**: Frontmatter schema is defined and enforced (source, view, compiled date, raw_sources, concepts) via Zod validation
-- [ ] **FOUND-04**: Compilation state file (`.compile-state.json`) tracks file hashes, prompt hashes, and compile timestamps
+- [x] **FOUND-03**: Frontmatter schema is defined and enforced (source, view, compiled date, raw_sources, concepts) via Zod validation
+- [x] **FOUND-04**: Compilation state file (`.compile-state.json`) tracks file hashes, prompt hashes, and compile timestamps
 
 ### Compilation
 
@@ -114,8 +114,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | FOUND-01 | Phase 1 | Pending |
 | FOUND-02 | Phase 1 | Pending |
-| FOUND-03 | Phase 1 | Pending |
-| FOUND-04 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Complete |
+| FOUND-04 | Phase 1 | Complete |
 | COMP-01 | Phase 2 | Pending |
 | COMP-02 | Phase 2 | Pending |
 | COMP-03 | Phase 2 | Pending |
