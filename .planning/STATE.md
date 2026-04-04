@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Phase 2 context gathered
-last_updated: "2026-04-04T17:41:04.530Z"
-last_activity: 2026-04-04 -- Completed 01-03-PLAN.md
+status: in-progress
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-04-04T18:15:17Z"
+last_activity: 2026-04-04 -- Completed 02-01-PLAN.md
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 3
-  completed_plans: 3
-  percent: 100
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-04)
 
 **Core value:** Raw sources go in, structured interlinked knowledge comes out -- the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
-**Current focus:** Phase 1: Foundation and Safety
+**Current focus:** Phase 2: Core Compilation Pipeline
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation and Safety)
-Plan: 3 of 3 in current phase
-Status: Phase Complete
-Last activity: 2026-04-04 -- Completed 01-03-PLAN.md
+Phase: 2 of 4 (Core Compilation Pipeline)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-04-04 -- Completed 02-01-PLAN.md
 
-Progress: [██████████] 100%
+Progress: [███-------] 33%
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Progress: [██████████] 100%
 | Phase 01 P01 | 5min | 2 tasks | 8 files |
 | Phase 01 P02 | 3min | 2 tasks | 5 files |
 | Phase 01 P03 | 3min | 2 tasks | 4 files |
+| Phase 02 P01 | 4min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,9 @@ Recent decisions affecting current work:
 - [Phase 01]: vault.ts does NOT use safeWrite for mkdir -- mkdir creates directories, not files in raw/
 - [Phase 01]: README.md serves as the master skill file -- single entry point for all agents describing operations, rules, and conventions
 - [Phase 01]: Integration tests import library modules directly instead of shelling out to CLI binary -- avoids flaky subprocess testing
+- [Phase 02]: Token estimation uses 1.3 words-per-token heuristic -- fast, zero dependencies, slightly overestimates (safe for context warnings)
+- [Phase 02]: Link validator normalizes .md extension for comparison -- handles both with/without .md in file sets
+- [Phase 02]: Index generator uses gray-matter stringify for YAML frontmatter -- consistent with frontmatter.ts pattern
 
 ### Pending Todos
 
@@ -84,6 +88,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-04T17:41:04.527Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-core-compilation-pipeline/02-CONTEXT.md
+Last session: 2026-04-04T18:15:17Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: .planning/phases/02-core-compilation-pipeline/02-02-PLAN.md

@@ -19,11 +19,11 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **COMP-01**: User can compile a topic's raw sources into structured reference wiki pages via a configurable prompt template
 - [ ] **COMP-02**: Compilation produces well-organized wiki articles with concept-based page boundaries from messy raw inputs
 - [ ] **COMP-03**: Every compiled wiki page includes correct YAML frontmatter (source: agent, view, compiled date, raw_sources list, concepts list)
-- [ ] **COMP-04**: Compilation generates `[[wikilinks]]` between related concepts within the same topic
-- [ ] **COMP-05**: Compilation generates `[[wikilinks]]` from wiki pages back to their raw source files
+- [x] **COMP-04**: Compilation generates `[[wikilinks]]` between related concepts within the same topic
+- [x] **COMP-05**: Compilation generates `[[wikilinks]]` from wiki pages back to their raw source files
 - [ ] **COMP-06**: Per-topic index is regenerated after every compile -- lists all concepts with summaries and navigation links
-- [ ] **COMP-07**: Master index is regenerated after every compile -- lists all topics with concept counts and freshness indicators
-- [ ] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile-reference, compile-learning, query, health-check, report)
+- [x] **COMP-07**: Master index is regenerated after every compile -- lists all topics with concept counts and freshness indicators
+- [x] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile-reference, compile-learning, query, health-check, report)
 
 ### Incremental Compilation
 
@@ -34,10 +34,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Link Integrity
 
-- [ ] **LINK-01**: Every `[[wikilink]]` in compiled output is validated against actual files before writing to disk
-- [ ] **LINK-02**: Unresolvable links are flagged in a validation report (not silently dropped or written as broken links)
-- [ ] **LINK-03**: Cross-topic wikilinks use full paths and resolve correctly in Obsidian
-- [ ] **LINK-04**: Wikilinks in YAML frontmatter are properly quoted per Obsidian 1.4+ requirements
+- [x] **LINK-01**: Every `[[wikilink]]` in compiled output is validated against actual files before writing to disk
+- [x] **LINK-02**: Unresolvable links are flagged in a validation report (not silently dropped or written as broken links)
+- [x] **LINK-03**: Cross-topic wikilinks use full paths and resolve correctly in Obsidian
+- [x] **LINK-04**: Wikilinks in YAML frontmatter are properly quoted per Obsidian 1.4+ requirements
 
 ### Query Flow
 
@@ -119,19 +119,19 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-01 | Phase 2 | Pending |
 | COMP-02 | Phase 2 | Pending |
 | COMP-03 | Phase 2 | Pending |
-| COMP-04 | Phase 2 | Pending |
-| COMP-05 | Phase 2 | Pending |
+| COMP-04 | Phase 2 | Complete |
+| COMP-05 | Phase 2 | Complete |
 | COMP-06 | Phase 2 | Pending |
-| COMP-07 | Phase 2 | Pending |
-| COMP-08 | Phase 2 | Pending |
+| COMP-07 | Phase 2 | Complete |
+| COMP-08 | Phase 2 | Complete |
 | INCR-01 | Phase 3 | Pending |
 | INCR-02 | Phase 3 | Pending |
 | INCR-03 | Phase 3 | Pending |
 | INCR-04 | Phase 3 | Pending |
-| LINK-01 | Phase 2 | Pending |
-| LINK-02 | Phase 2 | Pending |
-| LINK-03 | Phase 2 | Pending |
-| LINK-04 | Phase 2 | Pending |
+| LINK-01 | Phase 2 | Complete |
+| LINK-02 | Phase 2 | Complete |
+| LINK-03 | Phase 2 | Complete |
+| LINK-04 | Phase 2 | Complete |
 | QURY-01 | Phase 4 | Pending |
 | QURY-02 | Phase 4 | Pending |
 | QURY-03 | Phase 4 | Pending |
