@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in-progress
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-04-04T18:15:17Z"
-last_activity: 2026-04-04 -- Completed 02-01-PLAN.md
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-04-04T18:24:06Z"
+last_activity: 2026-04-04 -- Completed 02-02-PLAN.md
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 3
-  completed_plans: 1
-  percent: 33
+  completed_plans: 2
+  percent: 40
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 ## Current Position
 
 Phase: 2 of 4 (Core Compilation Pipeline)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-04-04 -- Completed 02-01-PLAN.md
+Last activity: 2026-04-04 -- Completed 02-02-PLAN.md
 
-Progress: [███-------] 33%
+Progress: [████------] 40%
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Progress: [███-------] 33%
 | Phase 01 P02 | 3min | 2 tasks | 5 files |
 | Phase 01 P03 | 3min | 2 tasks | 4 files |
 | Phase 02 P01 | 4min | 2 tasks | 9 files |
+| Phase 02 P02 | 5min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,9 @@ Recent decisions affecting current work:
 - [Phase 02]: Token estimation uses 1.3 words-per-token heuristic -- fast, zero dependencies, slightly overestimates (safe for context warnings)
 - [Phase 02]: Link validator normalizes .md extension for comparison -- handles both with/without .md in file sets
 - [Phase 02]: Index generator uses gray-matter stringify for YAML frontmatter -- consistent with frontmatter.ts pattern
+- [Phase 02]: Bare wikilink names added to augmented file set for within-topic link resolution (matches Obsidian behavior)
+- [Phase 02]: JSON schema for LLM defined as literal object rather than using zod-to-json-schema converter
+- [Phase 02]: Compile prompts piped via stdin rather than CLI args -- supports large prompts
 
 ### Pending Todos
 
@@ -88,6 +92,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-04T18:15:17Z
-Stopped at: Completed 02-01-PLAN.md
-Resume file: .planning/phases/02-core-compilation-pipeline/02-02-PLAN.md
+Last session: 2026-04-04T18:24:06Z
+Stopped at: Completed 02-02-PLAN.md
+Resume file: .planning/phases/02-core-compilation-pipeline/02-03-PLAN.md

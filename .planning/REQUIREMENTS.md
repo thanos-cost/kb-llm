@@ -16,12 +16,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Compilation
 
-- [ ] **COMP-01**: User can compile a topic's raw sources into structured reference wiki pages via a configurable prompt template
-- [ ] **COMP-02**: Compilation produces well-organized wiki articles with concept-based page boundaries from messy raw inputs
-- [ ] **COMP-03**: Every compiled wiki page includes correct YAML frontmatter (source: agent, view, compiled date, raw_sources list, concepts list)
+- [x] **COMP-01**: User can compile a topic's raw sources into structured reference wiki pages via a configurable prompt template
+- [x] **COMP-02**: Compilation produces well-organized wiki articles with concept-based page boundaries from messy raw inputs
+- [x] **COMP-03**: Every compiled wiki page includes correct YAML frontmatter (source: agent, view, compiled date, raw_sources list, concepts list)
 - [x] **COMP-04**: Compilation generates `[[wikilinks]]` between related concepts within the same topic
 - [x] **COMP-05**: Compilation generates `[[wikilinks]]` from wiki pages back to their raw source files
-- [ ] **COMP-06**: Per-topic index is regenerated after every compile -- lists all concepts with summaries and navigation links
+- [x] **COMP-06**: Per-topic index is regenerated after every compile -- lists all concepts with summaries and navigation links
 - [x] **COMP-07**: Master index is regenerated after every compile -- lists all topics with concept counts and freshness indicators
 - [x] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile-reference, compile-learning, query, health-check, report)
 
@@ -116,12 +116,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FOUND-02 | Phase 1 | Complete |
 | FOUND-03 | Phase 1 | Complete |
 | FOUND-04 | Phase 1 | Complete |
-| COMP-01 | Phase 2 | Pending |
-| COMP-02 | Phase 2 | Pending |
-| COMP-03 | Phase 2 | Pending |
+| COMP-01 | Phase 2 | Complete |
+| COMP-02 | Phase 2 | Complete |
+| COMP-03 | Phase 2 | Complete |
 | COMP-04 | Phase 2 | Complete |
 | COMP-05 | Phase 2 | Complete |
-| COMP-06 | Phase 2 | Pending |
+| COMP-06 | Phase 2 | Complete |
 | COMP-07 | Phase 2 | Complete |
 | COMP-08 | Phase 2 | Complete |
 | INCR-01 | Phase 3 | Pending |

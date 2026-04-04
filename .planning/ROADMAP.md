@@ -90,6 +90,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
-| 2. Core Compilation Pipeline | 0/3 | Planned | - |
+| 2. Core Compilation Pipeline | 2/3 | In Progress|  |
 | 3. Incremental Compilation | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
