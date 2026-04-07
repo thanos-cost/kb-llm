@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env -S npx tsx
 /**
  * CLI entry point for kb-tools.
  *
@@ -15,6 +15,7 @@ import { Command } from 'commander';
 import { initCommand } from './commands/init.js';
 import { validateCommand } from './commands/validate.js';
 import { compileCommand } from './commands/compile.js';
+import { convertCommand } from './commands/convert.js';
 
 const program = new Command();
 
@@ -40,8 +41,17 @@ program
   .command('compile')
   .description('Compile a topic\'s raw sources into wiki pages')
   .argument('<topic>', 'Topic name (must match a directory in raw/)')
-  .option('--prompt <name>', 'Prompt template name (default: compile-reference)')
+  .option('--prompt <name>', 'Prompt template name (default: compile)')
+  .option('--model <model>', 'Claude model to use (e.g. opus, "opus[1m]" for 1M context)')
   .option('--json', 'Output results as JSON')
   .action(compileCommand);
+
+program
+  .command('convert')
+  .description('Convert PDFs in a topic to structured markdown (enables section-level linking)')
+  .argument('<topic>', 'Topic name (must match a directory in raw/)')
+  .option('--model <model>', 'Claude model to use (e.g. opus, "opus[1m]" for 1M context)')
+  .option('--force', 'Re-convert even if markdown already exists')
+  .action(convertCommand);
 
 program.parse();

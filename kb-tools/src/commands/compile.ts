@@ -23,7 +23,7 @@ import pc from 'picocolors';
  */
 export async function compileCommand(
   topic: string,
-  options: { prompt?: string; json?: boolean },
+  options: { prompt?: string; json?: boolean; model?: string },
 ): Promise<void> {
   // Load config to find the vault path
   let config;
@@ -36,10 +36,13 @@ export async function compileCommand(
     process.exit(1);
   }
 
-  // Build compile options -- only set promptName if --prompt was provided
+  // Build compile options from CLI flags
   const compileOptions: CompileOptions = {};
   if (options.prompt) {
     compileOptions.promptName = options.prompt;
+  }
+  if (options.model) {
+    compileOptions.model = options.model;
   }
 
   try {

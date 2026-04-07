@@ -6,14 +6,13 @@ import { parseFrontmatter, validateFrontmatter, stringifyFrontmatter } from '../
  * Tests for Zod frontmatter schema validation and helper functions.
  *
  * The frontmatter schema enforces a strict contract: every agent-generated
- * wiki page must have source, view, compiled date, raw_sources, and concepts.
+ * wiki page must have source, compiled date, raw_sources, and concepts.
  * This prevents "schema drift" where different compilation runs produce
  * inconsistent metadata.
  */
 
 const validFrontmatter = {
   source: 'agent' as const,
-  view: 'reference' as const,
   compiled: '2026-04-04',
   raw_sources: ['[[raw/topic/books/book-a]]'],
   concepts: ['concept-x', 'concept-y'],
@@ -25,7 +24,6 @@ describe('FrontmatterSchema validation', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.source).toBe('agent');
-      expect(result.data.view).toBe('reference');
       expect(result.data.compiled).toBe('2026-04-04');
       expect(result.data.raw_sources).toEqual(['[[raw/topic/books/book-a]]']);
       expect(result.data.concepts).toEqual(['concept-x', 'concept-y']);
@@ -35,14 +33,6 @@ describe('FrontmatterSchema validation', () => {
   it('rejects frontmatter missing the source field', () => {
     const { source, ...noSource } = validFrontmatter;
     const result = FrontmatterSchema.safeParse(noSource);
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects invalid view value (not "reference" or "learning")', () => {
-    const result = FrontmatterSchema.safeParse({
-      ...validFrontmatter,
-      view: 'summary',
-    });
     expect(result.success).toBe(false);
   });
 
@@ -75,7 +65,6 @@ describe('parseFrontmatter', () => {
   it('extracts data and content from a markdown string with valid frontmatter', () => {
     const markdown = `---
 source: agent
-view: reference
 compiled: "2026-04-04"
 raw_sources:
   - "[[raw/topic/books/book-a]]"
@@ -90,7 +79,6 @@ Some content here.`;
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.source).toBe('agent');
-      expect(result.data.view).toBe('reference');
       expect(result.content).toContain('# My Wiki Page');
     }
   });
@@ -98,7 +86,6 @@ Some content here.`;
   it('returns error for markdown with invalid frontmatter', () => {
     const markdown = `---
 source: human
-view: invalid
 ---
 # Content`;
 
@@ -119,7 +106,7 @@ describe('stringifyFrontmatter', () => {
     // Should start with YAML front matter delimiters
     expect(output).toMatch(/^---\n/);
     expect(output).toContain('source: agent');
-    expect(output).toContain('view: reference');
+    expect(output).toContain('source: agent');
     expect(output).toContain('# My Wiki Page');
   });
 });

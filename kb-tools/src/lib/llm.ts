@@ -18,6 +18,17 @@ import { spawn } from 'node:child_process';
 import type { z } from 'zod';
 
 /**
+ * Build a clean environment for the claude subprocess.
+ * Strips the CLAUDECODE variable so it doesn't reject the call
+ * as a "nested session" when run from inside Claude Code.
+ */
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.CLAUDECODE;
+  return env;
+}
+
+/**
  * The JSON structure returned by `claude -p --output-format json`.
  *
  * - result: The text response from Claude (when --json-schema is used, this
@@ -50,8 +61,18 @@ export interface ClaudeResult {
 export async function callClaude(
   prompt: string,
   jsonSchema?: object,
+  model?: string,
+  systemPrompt?: string,
 ): Promise<ClaudeResult> {
   const args = ['-p', '--output-format', 'json'];
+
+  if (model) {
+    args.push('--model', model);
+  }
+
+  if (systemPrompt) {
+    args.push('--system-prompt', systemPrompt);
+  }
 
   if (jsonSchema) {
     args.push('--json-schema', JSON.stringify(jsonSchema));
@@ -60,6 +81,7 @@ export async function callClaude(
   return new Promise((resolve, reject) => {
     const child = spawn('claude', args, {
       stdio: ['pipe', 'pipe', 'pipe'],
+      env: cleanEnv(),
     });
 
     let stdout = '';
@@ -108,6 +130,66 @@ export async function callClaude(
     });
 
     // Write the prompt to stdin and close the stream so claude knows input is complete
+    child.stdin.write(prompt);
+    child.stdin.end();
+  });
+}
+
+/**
+ * Invoke `claude -p` in raw text mode (no JSON envelope).
+ *
+ * Returns the raw text output directly. This gives Claude maximum output
+ * space — no JSON wrapping overhead. Use for large outputs like wiki
+ * page compilation where the response can be tens of thousands of tokens.
+ */
+export async function callClaudeRaw(
+  prompt: string,
+  model?: string,
+  systemPrompt?: string,
+): Promise<string> {
+  const args = ['-p'];
+
+  if (model) {
+    args.push('--model', model);
+  }
+
+  if (systemPrompt) {
+    args.push('--system-prompt', systemPrompt);
+  }
+
+  return new Promise((resolve, reject) => {
+    const child = spawn('claude', args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: cleanEnv(),
+    });
+
+    let stdout = '';
+    let stderr = '';
+
+    child.stdout.on('data', (data: Buffer) => {
+      stdout += data.toString();
+    });
+
+    child.stderr.on('data', (data: Buffer) => {
+      stderr += data.toString();
+    });
+
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(`claude exited with code ${code}: ${stderr}`));
+        return;
+      }
+      resolve(stdout);
+    });
+
+    child.on('error', (err) => {
+      reject(
+        new Error(
+          `Failed to spawn claude CLI. Is it installed? Error: ${err.message}`,
+        ),
+      );
+    });
+
     child.stdin.write(prompt);
     child.stdin.end();
   });

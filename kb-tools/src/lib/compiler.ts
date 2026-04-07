@@ -19,27 +19,41 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import pc from 'picocolors';
+import { PDFParse } from 'pdf-parse';
 
 import { resolveKbRoot } from './vault.js';
 import { loadPrompt } from './prompt-loader.js';
-import { callClaude, parseStructuredOutput } from './llm.js';
+import { callClaudeRaw } from './llm.js';
 import { extractWikilinks, validateLinks } from './link-validator.js';
 import { generateMasterIndex, type TopicSummary } from './index-generator.js';
 import { estimateTokens, checkContextLimits, formatTokenSummary } from './token-counter.js';
 import { safeWrite, safeDelete } from './safety.js';
 import { stringifyFrontmatter, parseFrontmatter } from './frontmatter.js';
 import { readState, writeState } from './state.js';
-import { CompileOutputSchema, type Frontmatter } from '../types/index.js';
+import { convertPdfsInDir } from './pdf-converter.js';
+import { type Frontmatter } from '../types/index.js';
 
 /**
  * Options for the compilation pipeline.
  *
- * - promptName: Which prompt template to use (defaults to 'compile-reference').
+ * - promptName: Which prompt template to use (defaults to 'compile').
  *   This lets users create custom prompts for different compilation styles.
  */
 export interface CompileOptions {
   promptName?: string;
+  model?: string;
 }
+
+/**
+ * Token budget per compilation batch. Modern Claude models have a 200K
+ * context window and can handle large inputs easily. The real constraint
+ * is OUTPUT token limits (~16-32K per response), not input size.
+ *
+ * We set this high so most topics compile in a single pass — which gives
+ * the LLM full cross-source visibility for better connections. Only truly
+ * massive topics (300+ pages across many sources) will split into batches.
+ */
+const BATCH_TOKEN_BUDGET = 180_000;
 
 /**
  * Result of a compilation run.
@@ -106,19 +120,58 @@ export async function compileTopic(
     throw new Error(`Topic not found: no raw sources at raw/${topic}/`);
   }
 
+  // --- Stage 1b: Auto-convert PDFs to structured markdown ---
+  // This enables #heading anchor links for paragraph-level citations.
+  // Skips PDFs that already have a .md counterpart (idempotent).
+  const convertResult = await convertPdfsInDir(rawDir, { model: options?.model });
+  if (convertResult.converted > 0) {
+    console.log(`Converted ${convertResult.converted} PDFs to markdown`);
+  }
+
   const allEntries = await fs.readdir(rawDir, { recursive: true });
-  const mdFiles = allEntries.filter(
-    (entry) => typeof entry === 'string' && entry.endsWith('.md'),
+  const allFiles = allEntries.filter(
+    (entry) =>
+      typeof entry === 'string' &&
+      (entry.endsWith('.md') || entry.endsWith('.pdf')),
   );
 
-  if (mdFiles.length === 0) {
-    throw new Error(`No markdown files found in raw/${topic}/`);
+  // When a PDF has been converted to .md (via `kb convert`), prefer the .md
+  // version and skip the PDF to avoid double-reading the same content.
+  const mdBasenames = new Set(
+    allFiles
+      .filter((f) => (f as string).endsWith('.md'))
+      .map((f) => (f as string).replace(/\.md$/, '')),
+  );
+  const supportedFiles = allFiles.filter((f) => {
+    if ((f as string).endsWith('.pdf')) {
+      const base = (f as string).replace(/\.pdf$/, '');
+      if (mdBasenames.has(base)) {
+        return false; // Skip PDF -- .md version exists
+      }
+    }
+    return true;
+  });
+
+  if (supportedFiles.length === 0) {
+    throw new Error(`No source files found in raw/${topic}/ (supports .md and .pdf)`);
   }
 
   const sources: RawSource[] = [];
-  for (const file of mdFiles) {
+  for (const file of supportedFiles) {
     const filePath = path.join(rawDir, file as string);
-    const content = await fs.readFile(filePath, 'utf8');
+    let content: string;
+
+    if ((file as string).endsWith('.pdf')) {
+      // Extract text from PDF using pdf-parse v2 API
+      const pdfBuffer = await fs.readFile(filePath);
+      const pdf = new PDFParse({ data: new Uint8Array(pdfBuffer) });
+      const textResult = await pdf.getText();
+      content = textResult.text;
+      await pdf.destroy();
+    } else {
+      content = await fs.readFile(filePath, 'utf8');
+    }
+
     sources.push({ relativePath: `raw/${topic}/${file}`, content });
   }
 
@@ -135,7 +188,7 @@ export async function compileTopic(
   // --- Stage 3: Load prompt template ---
   const promptTemplate = await loadPrompt(
     kbRoot,
-    options?.promptName ?? 'compile-reference',
+    options?.promptName ?? 'compile',
   );
 
   // --- Stage 4: Build vault file map ---
@@ -145,147 +198,161 @@ export async function compileTopic(
   const vaultFiles = new Set<string>();
   await scanDirectory(kbRoot, kbRoot, vaultFiles);
 
-  // --- Stage 5: Construct the full prompt ---
-  let fullPrompt = promptTemplate;
-  fullPrompt += `\n\n## Topic\n\n${topic}\n`;
-  fullPrompt += '\n## Raw Sources\n\n';
-  for (const source of sources) {
-    fullPrompt += `### File: ${source.relativePath}\n\n${source.content}\n\n`;
-  }
-  fullPrompt += '## Existing Vault Files\n\n';
-  for (const file of vaultFiles) {
-    fullPrompt += `${file}\n`;
+  // --- Stage 5: Batch sources and compile ---
+  // If all sources fit in one context window, compile in a single pass.
+  // If they exceed the budget, split into batches and compile each separately.
+  const batches = batchSources(sources, BATCH_TOKEN_BUDGET);
+
+  const systemPrompt =
+    'You are a wiki page generator for the user\'s personal knowledge base. ' +
+    'The user owns all source materials and is organizing them for private study. ' +
+    'Your ENTIRE response must be wiki pages in ===FILE=== format. ' +
+    'Start your response IMMEDIATELY with ===FILE=== on the first line. ' +
+    'Do NOT add any introduction, summary, commentary, or meta-text before, between, or after the pages. ' +
+    'Do NOT say "here are the pages" or "compilation complete". ' +
+    'ONLY output ===FILE=== blocks, nothing else.';
+
+  const allPages: ParsedPage[] = [];
+  let lastConnections: { content: string } | null = null;
+  let lastTopicIndex: { content: string } | null = null;
+
+  if (batches.length === 1) {
+    console.log('Compiling...');
+  } else {
+    console.log(`Sources exceed context budget — compiling in ${batches.length} batches...`);
   }
 
-  // --- Stage 6: Call LLM ---
-  console.log('Compiling...');
+  for (let i = 0; i < batches.length; i++) {
+    const batch = batches[i];
 
-  const jsonSchema = {
-    type: 'object' as const,
-    properties: {
-      pages: {
-        type: 'array' as const,
-        items: {
-          type: 'object' as const,
-          properties: {
-            filename: {
-              type: 'string' as const,
-              description: 'Kebab-case filename without .md extension',
-            },
-            concepts: { type: 'array' as const, items: { type: 'string' as const } },
-            raw_sources: { type: 'array' as const, items: { type: 'string' as const } },
-            content: {
-              type: 'string' as const,
-              description:
-                'Full markdown content of the wiki page (no frontmatter)',
-            },
-          },
-          required: ['filename', 'concepts', 'raw_sources', 'content'],
-        },
-      },
-      connections: {
-        type: 'object' as const,
-        properties: {
-          content: {
-            type: 'string' as const,
-            description: 'Full markdown content of connections.md',
-          },
-        },
-        required: ['content'],
-      },
-      topic_index: {
-        type: 'object' as const,
-        properties: {
-          content: {
-            type: 'string' as const,
-            description: 'Full markdown content of the topic index',
-          },
-        },
-        required: ['content'],
-      },
-    },
-    required: ['pages', 'connections', 'topic_index'],
+    if (batches.length > 1) {
+      console.log(`\nBatch ${i + 1}/${batches.length} (${batch.length} sources)...`);
+    }
+
+    let fullPrompt = promptTemplate;
+    fullPrompt += `\n\n## Topic\n\n${topic}\n`;
+    fullPrompt += '\n## Raw Sources\n\n';
+    for (const source of batch) {
+      fullPrompt += `### File: ${source.relativePath}\n\n${source.content}\n\n`;
+    }
+    fullPrompt += '## Existing Vault Files\n\n';
+    for (const file of vaultFiles) {
+      fullPrompt += `${file}\n`;
+    }
+    // When batching, tell the LLM about pages already created in previous batches
+    if (allPages.length > 0) {
+      fullPrompt += '\n## Pages Already Created (from earlier batches)\n\n';
+      fullPrompt += 'You can link to these with [[concept-name]]. Do NOT recreate them, but update or extend if this batch has additional information.\n\n';
+      for (const page of allPages) {
+        fullPrompt += `- [[${page.filename}]]: ${page.concepts.join(', ')}\n`;
+      }
+    }
+
+    const rawOutput = await callClaudeRaw(fullPrompt, options?.model, systemPrompt);
+
+    // Detect output truncation — if the response ends abruptly without
+    // a clean ===FILE=== block boundary, the LLM hit its output limit.
+    const truncated = detectTruncation(rawOutput);
+    if (truncated) {
+      console.log(pc.yellow('  Warning: LLM output appears truncated (hit output token limit)'));
+      console.log(pc.yellow('  Some pages may be incomplete. Consider using a smaller topic or fewer sources.'));
+    }
+
+    const batchOutput = parseFileOutput(rawOutput);
+
+    if (batchOutput.pages.length === 0 && i === 0) {
+      const preview = rawOutput.slice(0, 800);
+      throw new Error(
+        'No wiki pages found in Claude output.\n\n' +
+        'Claude responded with:\n' +
+        '---\n' + preview + '\n---\n\n' +
+        'Expected ===FILE=== separators but found none.\n' +
+        'Try running again — the model may not have followed the format.',
+      );
+    }
+
+    allPages.push(...batchOutput.pages);
+    if (batchOutput.connections) lastConnections = batchOutput.connections;
+    if (batchOutput.topicIndex) lastTopicIndex = batchOutput.topicIndex;
+
+    console.log(`  Parsed ${batchOutput.pages.length} concept pages`);
+  }
+
+  // --- Stage 5b: Final connections pass (multi-batch only) ---
+  // When sources were split into batches, each batch only saw part of
+  // the picture. Do one final cheap LLM call with all page titles and
+  // summaries to generate proper cross-source connections and topic index.
+  if (batches.length > 1 && allPages.length > 0) {
+    console.log('\nGenerating cross-source connections...');
+
+    let connectionsPrompt = `You are generating the connections page and topic index for a wiki on "${topic}". `;
+    connectionsPrompt += 'Below are ALL the concept pages that have been created from multiple source batches. ';
+    connectionsPrompt += 'Generate a connections page mapping relationships across ALL concepts (including cross-source connections), ';
+    connectionsPrompt += 'and a topic index listing every concept with a summary.\n\n';
+    connectionsPrompt += '## All Concept Pages\n\n';
+    for (const page of allPages) {
+      // Include first ~500 chars of content as summary context
+      const preview = page.content.slice(0, 500).replace(/\n/g, ' ').trim();
+      connectionsPrompt += `### [[${page.filename}]]\n`;
+      connectionsPrompt += `Concepts: ${page.concepts.join(', ')}\n`;
+      connectionsPrompt += `Sources: ${page.raw_sources.join(', ')}\n`;
+      connectionsPrompt += `Preview: ${preview}...\n\n`;
+    }
+    connectionsPrompt += '## Output Format\n\n';
+    connectionsPrompt += 'Output exactly TWO ===FILE=== blocks: one for connections and one for _topic_index. ';
+    connectionsPrompt += 'Use [[concept-name]] wikilinks to link between concepts.\n';
+
+    const connectionsOutput = await callClaudeRaw(connectionsPrompt, options?.model, systemPrompt);
+    const finalParsed = parseFileOutput(connectionsOutput);
+
+    if (finalParsed.connections) lastConnections = finalParsed.connections;
+    if (finalParsed.topicIndex) lastTopicIndex = finalParsed.topicIndex;
+  }
+
+  const output: ParsedOutput = {
+    pages: allPages,
+    connections: lastConnections,
+    topicIndex: lastTopicIndex,
   };
 
-  const claudeResult = await callClaude(fullPrompt, jsonSchema);
-  let output = parseStructuredOutput(claudeResult, CompileOutputSchema);
+  console.log(`\nTotal: ${output.pages.length} concept pages from ${batches.length} batch${batches.length > 1 ? 'es' : ''}`);
 
   // --- Stage 7: Validate links ---
   console.log('Validating links...');
 
-  // Add new pages being created to the file set so links resolve.
-  // We add both the full path (for cross-topic links) and bare filename
-  // (for within-topic links). Obsidian resolves bare [[name]] links by
-  // searching the vault, so both forms need to be in the set.
   const augmentedFiles = new Set(vaultFiles);
   for (const page of output.pages) {
-    augmentedFiles.add(`wiki/${topic}/reference/${page.filename}`);
-    augmentedFiles.add(page.filename); // bare name for within-topic resolution
+    augmentedFiles.add(`wiki/${topic}/${page.filename}`);
+    augmentedFiles.add(page.filename);
   }
-  // Also add connections.md
-  augmentedFiles.add(`wiki/${topic}/reference/connections`);
+  augmentedFiles.add(`wiki/${topic}/connections`);
   augmentedFiles.add('connections');
 
   const allContent = [
     ...output.pages.map((p) => p.content),
-    output.connections.content,
-    output.topic_index.content,
+    output.connections?.content ?? '',
+    output.topicIndex?.content ?? '',
   ].join('\n\n');
 
   const allLinks = extractWikilinks(allContent);
-  let validation = validateLinks(allLinks, augmentedFiles, kbRoot);
-  let brokenCount = validation.brokenLinks.length;
+  const validation = validateLinks(allLinks, augmentedFiles, kbRoot);
+  const brokenCount = validation.brokenLinks.length;
 
-  // --- Stage 8: Retry if broken links ---
   if (brokenCount > 0) {
-    console.log(`Fixing ${brokenCount} broken links...`);
-
-    const correctionPrompt =
-      fullPrompt +
-      '\n\n## Link Corrections\n\nThe following links are broken and must be fixed:\n\n' +
-      validation.brokenLinks
-        .map((link) => `- ${link.raw}: ${link.reason}`)
-        .join('\n') +
-      '\n\nPlease regenerate all output with corrected links. Only link to files from the vault file list above, or to pages you are creating.';
-
-    const retryResult = await callClaude(correctionPrompt, jsonSchema);
-    output = parseStructuredOutput(retryResult, CompileOutputSchema);
-
-    // Re-build augmented file set for the new output (same pattern as above)
-    const retryFiles = new Set(vaultFiles);
-    for (const page of output.pages) {
-      retryFiles.add(`wiki/${topic}/reference/${page.filename}`);
-      retryFiles.add(page.filename);
-    }
-    retryFiles.add(`wiki/${topic}/reference/connections`);
-    retryFiles.add('connections');
-
-    const retryContent = [
-      ...output.pages.map((p) => p.content),
-      output.connections.content,
-      output.topic_index.content,
-    ].join('\n\n');
-
-    const retryLinks = extractWikilinks(retryContent);
-    validation = validateLinks(retryLinks, retryFiles, kbRoot);
-    brokenCount = validation.brokenLinks.length;
-
-    if (brokenCount > 0) {
-      console.log(
-        pc.yellow(
-          `${brokenCount} broken links remain after retry (writing pages anyway)`,
-        ),
-      );
-      for (const link of validation.brokenLinks) {
-        console.log(pc.yellow(`  ${link.raw}: ${link.reason}`));
-      }
+    console.log(
+      pc.yellow(
+        `${brokenCount} broken links found (writing pages anyway)`,
+      ),
+    );
+    for (const link of validation.brokenLinks) {
+      console.log(pc.yellow(`  ${link.raw}: ${link.reason}`));
     }
   }
 
   // --- Stage 9: Write all pages atomically ---
   console.log(`Writing ${output.pages.length} wiki pages...`);
 
-  const wikiDir = path.join(kbRoot, 'wiki', topic, 'reference');
+  const wikiDir = path.join(kbRoot, 'wiki', topic);
   await fs.mkdir(wikiDir, { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
 
@@ -298,7 +365,6 @@ export async function compileTopic(
   for (const page of output.pages) {
     const frontmatter: Frontmatter = {
       source: 'agent',
-      view: 'reference',
       compiled: today,
       raw_sources: page.raw_sources,
       concepts: page.concepts,
@@ -309,31 +375,33 @@ export async function compileTopic(
     });
   }
 
-  // connections.md
-  const connectionsFm: Frontmatter = {
-    source: 'agent',
-    view: 'reference',
-    compiled: today,
-    raw_sources: allRawSources,
-    concepts: ['connections'],
-  };
-  filesToWrite.push({
-    path: path.join(wikiDir, 'connections.md'),
-    content: stringifyFrontmatter(connectionsFm, output.connections.content),
-  });
+  // connections.md (if generated)
+  if (output.connections) {
+    const connectionsFm: Frontmatter = {
+      source: 'agent',
+      compiled: today,
+      raw_sources: allRawSources,
+      concepts: ['connections'],
+    };
+    filesToWrite.push({
+      path: path.join(wikiDir, 'connections.md'),
+      content: stringifyFrontmatter(connectionsFm, output.connections.content),
+    });
+  }
 
-  // topic index
-  const indexFm: Frontmatter = {
-    source: 'agent',
-    view: 'reference',
-    compiled: today,
-    raw_sources: allRawSources,
-    concepts: output.pages.flatMap((p) => p.concepts),
-  };
-  filesToWrite.push({
-    path: path.join(kbRoot, 'index', `${topic}-index.md`),
-    content: stringifyFrontmatter(indexFm, output.topic_index.content),
-  });
+  // topic index (if generated)
+  if (output.topicIndex) {
+    const indexFm: Frontmatter = {
+      source: 'agent',
+      compiled: today,
+      raw_sources: allRawSources,
+      concepts: output.pages.flatMap((p) => p.concepts),
+    };
+    filesToWrite.push({
+      path: path.join(kbRoot, 'index', `${topic}-index.md`),
+      content: stringifyFrontmatter(indexFm, output.topicIndex.content),
+    });
+  }
 
   // Write all files with atomic rollback on failure
   const written: string[] = [];
@@ -378,7 +446,7 @@ export async function compileTopic(
 
   state.topics[topic] = {
     sources: sourcesRecord,
-    prompt_hash: { [options?.promptName ?? 'compile-reference']: promptHash },
+    prompt_hash: { [options?.promptName ?? 'compile']: promptHash },
   };
   state.last_compile = new Date().toISOString();
 
@@ -442,6 +510,115 @@ export async function compileTopic(
   };
 }
 
+/** Parsed page from text output. */
+interface ParsedPage {
+  filename: string;
+  concepts: string[];
+  raw_sources: string[];
+  content: string;
+}
+
+/** Parsed output from the LLM text response. */
+interface ParsedOutput {
+  pages: ParsedPage[];
+  connections: { content: string } | null;
+  topicIndex: { content: string } | null;
+}
+
+/**
+ * Parse the LLM's text response into structured pages.
+ *
+ * The LLM outputs pages separated by ===FILE=== headers containing metadata,
+ * followed by ===CONTENT=== and the page body. This is much more reliable than
+ * asking the LLM to produce a giant JSON blob — text output has no size limits.
+ */
+function parseFileOutput(text: string): ParsedOutput {
+  const pages: ParsedPage[] = [];
+  let connections: { content: string } | null = null;
+  let topicIndex: { content: string } | null = null;
+
+  // Split on ===FILE=== markers
+  const sections = text.split(/===FILE===/);
+
+  for (const section of sections) {
+    if (!section.trim()) continue;
+
+    // Split header from content at ===CONTENT===
+    const contentSplit = section.split(/===CONTENT===/);
+    if (contentSplit.length < 2) continue;
+
+    const header = contentSplit[0];
+    const content = contentSplit.slice(1).join('===CONTENT===').trim();
+
+    // Parse header fields
+    const filenameMatch = header.match(/filename:\s*(.+)/);
+    const conceptsMatch = header.match(/concepts:\s*(.+)/);
+    const rawSourcesMatch = header.match(/raw_sources:\s*(.+)/);
+
+    if (!filenameMatch) continue;
+
+    const filename = filenameMatch[1].trim();
+    const concepts = conceptsMatch
+      ? conceptsMatch[1].split(',').map((c) => c.trim()).filter(Boolean)
+      : [];
+    const rawSources = rawSourcesMatch
+      ? rawSourcesMatch[1].split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    // Route to the right bucket
+    if (filename === '_topic_index') {
+      topicIndex = { content };
+    } else if (filename === 'connections') {
+      connections = { content };
+    } else {
+      pages.push({ filename, concepts, raw_sources: rawSources, content });
+    }
+  }
+
+  return { pages, connections, topicIndex };
+}
+
+/**
+ * Group sources into batches that fit within a token budget.
+ *
+ * If a single source exceeds the budget, it goes into its own batch
+ * (the LLM will do its best with what fits in context). Sources are
+ * kept in order and packed greedily into batches.
+ */
+function batchSources(sources: RawSource[], budget: number): RawSource[][] {
+  if (sources.length === 0) return [[]];
+
+  const totalTokens = estimateTokens(sources.map((s) => s.content).join('\n\n'));
+  if (totalTokens <= budget) {
+    return [sources]; // Everything fits in one batch
+  }
+
+  const batches: RawSource[][] = [];
+  let currentBatch: RawSource[] = [];
+  let currentTokens = 0;
+
+  for (const source of sources) {
+    const sourceTokens = estimateTokens(source.content);
+
+    if (currentBatch.length > 0 && currentTokens + sourceTokens > budget) {
+      // Current batch is full, start a new one
+      batches.push(currentBatch);
+      currentBatch = [];
+      currentTokens = 0;
+    }
+
+    currentBatch.push(source);
+    currentTokens += sourceTokens;
+  }
+
+  // Don't forget the last batch
+  if (currentBatch.length > 0) {
+    batches.push(currentBatch);
+  }
+
+  return batches;
+}
+
 /**
  * Recursively scan a directory and add all file paths to the set.
  * Paths are stored relative to baseDir, without .md extension.
@@ -469,4 +646,40 @@ async function scanDirectory(
       fileSet.add(normalized);
     }
   }
+}
+
+/**
+ * Detect if the LLM output was truncated (hit output token limit).
+ *
+ * Signs of truncation:
+ * - Output doesn't end with a complete ===FILE=== block
+ * - Output ends mid-sentence or mid-paragraph
+ * - Last ===CONTENT=== section has no matching next ===FILE=== and ends abruptly
+ */
+function detectTruncation(output: string): boolean {
+  const trimmed = output.trimEnd();
+  if (!trimmed) return false;
+
+  // If the output has ===FILE=== blocks, check if the last one looks complete.
+  // A complete output typically ends with content (not mid-header).
+  const lastFileIdx = trimmed.lastIndexOf('===FILE===');
+  if (lastFileIdx === -1) return false; // No blocks at all — different problem
+
+  const lastBlock = trimmed.slice(lastFileIdx);
+  const hasContent = lastBlock.includes('===CONTENT===');
+
+  // If there's a ===FILE=== header but no ===CONTENT=== marker, it was cut off
+  // during the header section.
+  if (!hasContent) return true;
+
+  // If the output ends mid-sentence (no period, no newline after last line),
+  // it's likely truncated.
+  const lastLine = trimmed.split('\n').pop() ?? '';
+  if (lastLine.length > 20 && !lastLine.endsWith('.') && !lastLine.endsWith(']]') && !lastLine.endsWith('---')) {
+    // Could be truncated, but only flag if the output is substantial
+    // (small outputs ending oddly might just be formatting)
+    if (trimmed.length > 5000) return true;
+  }
+
+  return false;
 }

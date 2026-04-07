@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Foundation
 
-- [x] **FOUND-01**: System scaffolds the `kb/` folder structure inside an Obsidian vault with `raw/`, `wiki/`, `index/`, `prompts/`, and `reports/` directories
+- [x] **FOUND-01**: System scaffolds the `kb/` folder structure inside an Obsidian vault with `raw/`, `wiki/`, `index/`, and `prompts/` directories
 - [x] **FOUND-02**: README.md at `kb/` root serves as the master skill file -- describes conventions, operations, and routing for any LLM agent
 - [x] **FOUND-03**: Frontmatter schema is defined and enforced (source, view, compiled date, raw_sources, concepts) via Zod validation
 - [x] **FOUND-04**: Compilation state file (`.compile-state.json`) tracks file hashes, prompt hashes, and compile timestamps
@@ -23,14 +23,30 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **COMP-05**: Compilation generates `[[wikilinks]]` from wiki pages back to their raw source files
 - [x] **COMP-06**: Per-topic index is regenerated after every compile -- lists all concepts with summaries and navigation links
 - [x] **COMP-07**: Master index is regenerated after every compile -- lists all topics with concept counts and freshness indicators
-- [x] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile-reference, compile-learning, query, health-check, report)
+- [x] **COMP-08**: Prompt templates are self-contained markdown files in `prompts/` -- one for each operation type (compile, query, health-check, update)
 
-### Incremental Compilation
+### Incremental Ingestion
 
-- [ ] **INCR-01**: System detects new and modified raw sources via SHA-256 content hashing (not timestamps)
-- [ ] **INCR-02**: Recompilation processes only changed/new raw sources -- unchanged sources are skipped
-- [ ] **INCR-03**: When a compilation prompt changes, all wiki pages compiled with that prompt are invalidated and recompiled
-- [ ] **INCR-04**: User can force a full recompilation of a topic regardless of change detection
+- [ ] **INGS-01**: User can run `kb ingest <topic> <file>` to process a single new raw source into the existing wiki
+- [ ] **INGS-02**: Ingestion reads existing wiki pages for the topic, reads the new source, and updates relevant pages with new information (not just appending -- integrating)
+- [ ] **INGS-03**: Ingestion creates new wiki pages when the source covers concepts not yet in the wiki and no good connection to existing pages exists
+- [ ] **INGS-04**: Ingestion preserves paragraph-level source citations -- new claims cite the new source with chapter/section precision
+- [ ] **INGS-05**: `kb compile` remains available for bootstrapping (many sources at once) while `kb ingest` is the primary ongoing workflow
+
+### Activity Log
+
+- [ ] **LOG-01**: `log.md` at kb/ root is an append-only chronological record of all operations (ingests, compiles, queries, lint passes) with timestamps
+- [ ] **LOG-02**: Each log entry includes operation type, topic, source/query, and a brief summary of what changed
+
+### Personal Notes
+
+- [ ] **NOTE-01**: `kb init` creates `notes/` directory in the vault alongside `raw/`, `wiki/`, `index/`, and `prompts/`
+- [ ] **NOTE-02**: Personal notes live in `notes/{topic}/` with `source: human` frontmatter -- the system never modifies, moves, or deletes files in `notes/` (same protection boundary as `raw/`)
+- [ ] **NOTE-03**: During compilation, the LLM receives personal notes from `notes/{topic}/` as read-only context -- it can reference and link to them in wiki output, but never modifies the note files
+- [ ] **NOTE-04**: Per-topic indexes include a clearly labeled "Personal Notes" section listing notes alongside wiki articles, so both are discoverable from one place
+- [ ] **NOTE-05**: Master index includes personal note counts per topic alongside wiki article counts
+- [ ] **NOTE-06**: Wiki pages can contain `[[wikilinks]]` to personal notes and personal notes can link to wiki pages -- cross-linking between the two is fully supported and validated
+- [ ] **NOTE-07**: `kb validate` checks personal note frontmatter (`source: human` required) and reports validation errors without modifying the notes
 
 ### Link Integrity
 
@@ -44,24 +60,19 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **QURY-01**: User can query the knowledge base and get synthesized answers using the layered flow: index -> wiki -> raw drill-down
 - [ ] **QURY-02**: Query prompt template instructs the LLM to start at indexes and drill down only as needed -- not context-stuff everything
 - [ ] **QURY-03**: Query response cites which wiki pages and raw sources were consulted
+- [ ] **QURY-04**: Valuable query results can be filed back into the wiki as new pages -- explorations compound in the knowledge base
 
-### Dual Views
-
-- [ ] **VIEW-01**: User can compile a topic using the learning prompt -- producing narrative, explanatory, human-optimized wiki pages
-- [ ] **VIEW-02**: Reference and learning views coexist for the same topic in separate directories (`reference/`, `learning/`)
-- [ ] **VIEW-03**: Both views are generated from the same raw sources using different prompt templates
-
-### Health Checks
+### Health Checks (Lint)
 
 - [ ] **HLTH-01**: User can audit a topic for gaps -- concepts mentioned in raw sources but missing from wiki
 - [ ] **HLTH-02**: User can audit a topic for staleness -- wiki pages compiled from sources that have since changed
-- [ ] **HLTH-03**: Health check results are written to `reports/` as persistent markdown
+- [ ] **HLTH-03**: Lint identifies orphan pages (no inbound links), missing cross-references, and contradictions between pages
+- [ ] **HLTH-04**: Lint suggests new questions to investigate and new sources to look for
+- [ ] **HLTH-05**: Lint reviews the schema (README.md, prompt templates) against how the wiki has actually grown and suggests improvements -- e.g., new conventions, missing instructions, prompt tweaks based on observed output quality
 
-### Reports
+### Source Citations
 
-- [ ] **REPT-01**: User can save a Q&A exchange as a persistent markdown report in `reports/`
-- [ ] **REPT-02**: Reports include frontmatter with date, query, and sources consulted
-- [ ] **REPT-03**: Reports use `[[wikilinks]]` to reference relevant wiki pages and raw sources
+- [ ] **CITE-01**: Every paragraph in compiled wiki pages references the exact chapter/section of the raw source material -- markdown sources use `#heading` anchor links (clickable in Obsidian), PDFs use chapter/section text labels
 
 ### Raw Source Protection
 
@@ -86,9 +97,9 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Advanced Operations
 
-- **ADVN-01**: Custom compilation prompts beyond reference and learning (e.g., debate view, actionable-only view)
+- **ADVN-01**: Custom compilation prompts (e.g., debate view, actionable-only view)
 - **ADVN-02**: Web search enrichment during health checks to fill knowledge gaps
-- **ADVN-03**: Contradiction detection between wiki articles within the same topic
+- **ADVN-03**: Search engine integration (e.g., qmd) for wikis that outgrow index-based navigation
 
 ## Out of Scope
 
@@ -100,7 +111,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | Custom web UI | Obsidian handles browsing; Claude Code/Cowork handle operations |
 | Multi-user collaboration | Personal knowledge base; share via git if needed |
 | Automatic web scraping | User curates sources; LLM compiles -- clear role separation |
-| Chat history persistence | Valuable Q&A becomes reports; ephemeral questions stay ephemeral |
+| Chat history persistence | Valuable insights from chats are folded into wiki pages; ephemeral questions stay ephemeral |
 | Fine-tuning pipeline | Context window approach works at personal scale; post-v1 when justified |
 | Marp slide generation | Presentation layer can be added as a prompt template later |
 | Dataview/Bases dynamic views | Enhancement layer; frontmatter supports it but not a dependency |
@@ -124,10 +135,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-06 | Phase 2 | Complete |
 | COMP-07 | Phase 2 | Complete |
 | COMP-08 | Phase 2 | Complete |
-| INCR-01 | Phase 3 | Pending |
-| INCR-02 | Phase 3 | Pending |
-| INCR-03 | Phase 3 | Pending |
-| INCR-04 | Phase 3 | Pending |
+| INGS-01 | Phase 3 | Pending |
+| INGS-02 | Phase 3 | Pending |
+| INGS-03 | Phase 3 | Pending |
+| INGS-04 | Phase 3 | Pending |
+| INGS-05 | Phase 3 | Pending |
+| LOG-01 | Phase 3 | Pending |
+| LOG-02 | Phase 3 | Pending |
 | LINK-01 | Phase 2 | Complete |
 | LINK-02 | Phase 2 | Complete |
 | LINK-03 | Phase 2 | Complete |
@@ -135,21 +149,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QURY-01 | Phase 4 | Pending |
 | QURY-02 | Phase 4 | Pending |
 | QURY-03 | Phase 4 | Pending |
-| VIEW-01 | Phase 4 | Pending |
-| VIEW-02 | Phase 4 | Pending |
-| VIEW-03 | Phase 4 | Pending |
+| QURY-04 | Phase 4 | Pending |
 | HLTH-01 | Phase 4 | Pending |
 | HLTH-02 | Phase 4 | Pending |
 | HLTH-03 | Phase 4 | Pending |
-| REPT-01 | Phase 4 | Pending |
-| REPT-02 | Phase 4 | Pending |
-| REPT-03 | Phase 4 | Pending |
+| HLTH-04 | Phase 4 | Pending |
+| HLTH-05 | Phase 4 | Pending |
+| NOTE-01 | Phase 2.1 | Pending |
+| NOTE-02 | Phase 2.1 | Pending |
+| NOTE-03 | Phase 2.1 | Pending |
+| NOTE-04 | Phase 2.1 | Pending |
+| NOTE-05 | Phase 2.1 | Pending |
+| NOTE-06 | Phase 2.1 | Pending |
+| NOTE-07 | Phase 2.1 | Pending |
+| CITE-01 | Phase 2 | Pending |
 | SAFE-01 | Phase 1 | Complete |
 | SAFE-02 | Phase 1 | Complete |
 
 **Coverage:**
-- v1 requirements: 34 total
-- Mapped to phases: 34
+- v1 requirements: 43 total
+- Mapped to phases: 43
 - Unmapped: 0
 
 ---

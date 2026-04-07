@@ -3,7 +3,7 @@
  *
  * Loads compilation prompt templates from the kb/prompts/ directory by name.
  * Prompt templates are markdown files containing instructions for the LLM
- * during the compilation step (e.g., "reference.md", "learning.md").
+ * during the compilation step (e.g., "compile.md").
  *
  * Provides a clear error message when a template is missing, guiding the
  * user to either run `kb init` or create the file manually.

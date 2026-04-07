@@ -2,7 +2,7 @@
 
 ## Overview
 
-This roadmap delivers a personal knowledge base compiler where raw sources go in and structured, interlinked markdown wikis come out. The build progresses from vault scaffolding and schema contracts (Phase 1), through the core LLM compilation pipeline with link validation (Phase 2), to incremental compilation for cost control (Phase 3), and finally the operational features that make the knowledge base useful day-to-day -- querying, health checks, dual views, and report export (Phase 4).
+This roadmap delivers a personal knowledge base where raw sources go in and a structured, interlinked wiki comes out -- and keeps getting richer over time. The build progresses from vault scaffolding and schema contracts (Phase 1), through batch compilation for bootstrapping topics (Phase 2), to incremental ingestion that grows the wiki one source at a time (Phase 3), and finally the operational features that make the knowledge base useful day-to-day -- querying, health checks, and wiki linting (Phase 4).
 
 ## Phases
 
@@ -13,9 +13,10 @@ This roadmap delivers a personal knowledge base compiler where raw sources go in
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation and Safety** - Vault scaffolding, frontmatter schema, compile state format, raw source protection guarantees (completed 2026-04-04)
-- [ ] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes
-- [ ] **Phase 3: Incremental Compilation** - Hash-based change detection so only new/modified sources are recompiled
-- [ ] **Phase 4: Operational Features** - Query flow, dual views, health checks, and report export
+- [x] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes (completed 2026-04-07)
+- [ ] **Phase 2.1: Personal Notes Integration** [INSERTED] - Protected personal notes that coexist with wiki content, visible to the LLM but never modified by it
+- [ ] **Phase 3: Incremental Ingestion** - Ingest one source at a time, updating existing wiki pages and growing the wiki organically, with activity logging
+- [ ] **Phase 4: Operational Features** - Query flow, health checks (lint), and wiki maintenance
 
 ## Phase Details
 
@@ -53,29 +54,49 @@ Plans:
 - [ ] 02-02-PLAN.md -- LLM subprocess wrapper, compiler orchestrator pipeline, and compile-reference.md prompt template with integration tests
 - [ ] 02-03-PLAN.md -- CLI compile command, init prompt template creation, and end-to-end human verification
 
-### Phase 3: Incremental Compilation
-**Goal**: Recompilation is fast and cheap -- only new or changed raw sources are processed, and prompt changes correctly invalidate affected pages
+### Phase 2.1: Personal Notes Integration [INSERTED]
+**Goal**: Personal notes live in a protected `notes/{topic}/` folder that the LLM can read for context during compilation but never modify -- indexes clearly distinguish human-written notes from agent-generated wiki articles
 **Depends on**: Phase 2
-**Requirements**: INCR-01, INCR-02, INCR-03, INCR-04
+**Requirements**: NOTE-01, NOTE-02, NOTE-03, NOTE-04, NOTE-05, NOTE-06, NOTE-07
 **Success Criteria** (what must be TRUE):
-  1. After an initial compile, running `kb compile <topic>` again with no changes skips all sources and completes near-instantly
-  2. Adding or modifying a raw source file triggers recompilation of only the affected pages -- unchanged sources are skipped (verified by compile output showing skip/compile counts)
-  3. Editing a prompt template invalidates and recompiles all wiki pages that were compiled with that prompt
-  4. User can run `kb compile <topic> --force` to force full recompilation regardless of change detection
+  1. `kb init` creates the `notes/` directory in the vault alongside `raw/`, `wiki/`, and `index/`
+  2. Any write operation targeting `notes/` is blocked with a clear error -- same protection boundary as `raw/`
+  3. `kb compile <topic>` reads notes from `notes/{topic}/` and provides them to the LLM as read-only context -- the LLM can reference and link to personal notes, but no files in `notes/` are ever created, modified, or deleted by the system
+  4. Compiled wiki pages can contain `[[wikilinks]]` to personal notes that resolve correctly in Obsidian
+  5. Per-topic indexes include a clearly labeled "Personal Notes" section listing all notes for the topic
+  6. Master index includes personal note counts per topic alongside wiki article counts
+  7. `kb validate` checks personal note frontmatter (`source: human` required) and reports validation errors
+**Plans**: TBD
+
+Plans:
+- [ ] 02.1-01: TBD
+- [ ] 02.1-02: TBD
+
+### Phase 3: Incremental Ingestion
+**Goal**: The wiki grows organically one source at a time -- each new source updates existing wiki pages and creates new ones as needed, with all activity logged chronologically
+**Depends on**: Phase 2
+**Requirements**: INGS-01, INGS-02, INGS-03, INGS-04, INGS-05, LOG-01, LOG-02
+**Success Criteria** (what must be TRUE):
+  1. User can run `kb ingest <topic> <file>` to process a single new source -- the LLM reads the existing wiki + the new source and makes targeted updates to relevant pages
+  2. Ingestion updates existing wiki pages where the new source adds information, strengthens claims, or introduces contradictions -- not just appending, but integrating
+  3. Ingestion creates new wiki pages when the source covers concepts not yet in the wiki and no good connection to existing pages exists
+  4. Every ingest, compile, and query operation is appended to `log.md` with a timestamp, operation type, and summary -- giving the LLM temporal context about the wiki's evolution
+  5. `kb compile` remains available for bootstrapping a topic from scratch (many sources at once), while `kb ingest` is the primary workflow for ongoing growth
 **Plans**: TBD
 
 Plans:
 - [ ] 03-01: TBD
+- [ ] 03-02: TBD
 
 ### Phase 4: Operational Features
-**Goal**: Users can query their knowledge base, audit it for quality, view topics in different formats, and save valuable exchanges as persistent reports
+**Goal**: Users can query their knowledge base, audit it for quality (lint), and file valuable query results back into the wiki
 **Depends on**: Phase 3
-**Requirements**: QURY-01, QURY-02, QURY-03, VIEW-01, VIEW-02, VIEW-03, HLTH-01, HLTH-02, HLTH-03, REPT-01, REPT-02, REPT-03
+**Requirements**: QURY-01, QURY-02, QURY-03, QURY-04, HLTH-01, HLTH-02, HLTH-03, HLTH-04, HLTH-05
 **Success Criteria** (what must be TRUE):
   1. User can query the knowledge base and get a synthesized answer that cites which wiki pages and raw sources were consulted -- the query follows the layered flow (index first, drill down only as needed)
-  2. User can compile a topic with the learning prompt and get narrative, human-optimized wiki pages that coexist alongside the reference view in separate directories
-  3. User can run a health check on a topic and get a report identifying gaps (concepts in raw sources but missing from wiki) and staleness (wiki pages compiled from since-changed sources)
-  4. User can save a Q&A exchange as a persistent markdown report in reports/ with frontmatter (date, query, sources) and wikilinks to relevant pages
+  2. Valuable query results can be filed back into the wiki as new pages -- explorations compound in the knowledge base just like ingested sources do
+  3. User can run a health check (lint) on a topic that identifies: gaps (concepts in raw sources but missing from wiki), staleness (wiki pages from changed sources), orphan pages (no inbound links), missing cross-references, and contradictions between pages
+  4. Health check suggests new questions to investigate and new sources to look for
 **Plans**: TBD
 
 Plans:
@@ -85,11 +106,12 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4
+Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
-| 2. Core Compilation Pipeline | 2/3 | In Progress|  |
-| 3. Incremental Compilation | 0/? | Not started | - |
+| 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
+| 2.1. Personal Notes Integration | 0/? | Not started | - |
+| 3. Incremental Ingestion | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |

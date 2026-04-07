@@ -4,7 +4,7 @@
  * Performs these steps in order:
  * 1. Determine vault path (from --vault-path flag or interactive prompt)
  * 2. Validate that the vault path exists on disk
- * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/, reports/)
+ * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/)
  * 4. Write the README.md skill file to kb/ root
  * 5. Initialize an empty .compile-state.json
  * 6. Save .kbrc.json config at the project root
@@ -39,23 +39,20 @@ and compiled by an LLM into structured, interlinked wiki pages.
 | Folder | Owner | Purpose |
 |--------|-------|---------|
 | \`raw/\` | User | Source material (books, articles, notes). **Never modified by the agent.** |
-| \`wiki/\` | Agent | Compiled wiki pages organized by topic and view type |
+| \`wiki/\` | Agent | Compiled wiki pages organized by topic |
 | \`index/\` | Agent | Navigation layer -- master index and per-topic indexes |
-| \`prompts/\` | Agent | Prompt templates for compilation, query, and health-check operations |
-| \`reports/\` | Agent | Saved Q&A exchanges, health check results, analysis reports |
+| \`prompts/\` | Agent | Prompt templates for compilation, query, and update operations |
 
 ## Operations
 
 | Operation | Command | Prompt | Description |
 |-----------|---------|--------|-------------|
 | Initialize | \`kb init\` | N/A | Create folder structure and configuration |
-| Compile (Reference) | \`kb compile <topic>\` | \`prompts/compile-reference.md\` | Raw sources -> dense, tagged wiki pages |
-| Compile (Learning) | \`kb compile <topic> --view learning\` | \`prompts/compile-learning.md\` | Raw sources -> narrative, explanatory wiki pages |
+| Compile | \`kb compile <topic>\` | \`prompts/compile.md\` | Raw sources -> structured, referenced wiki pages |
 | Validate | \`kb validate\` | N/A | Check frontmatter schema across all wiki pages |
-| Status | \`kb status\` | N/A | Show what has changed since last compilation |
+| Update | \`kb update <topic>\` | \`prompts/update.md\` | Fold chat insights into existing/new wiki pages |
 | Query | Via Claude Cowork | \`prompts/query.md\` | Navigate index -> wiki -> raw to answer questions |
 | Health Check | \`kb health <topic>\` | \`prompts/health-check.md\` | Audit topic for gaps and staleness |
-| Report | Via Claude Cowork | \`prompts/report.md\` | Save Q&A exchange as persistent markdown |
 
 ## Frontmatter Convention
 
@@ -64,7 +61,6 @@ Every agent-written file includes YAML frontmatter:
 \`\`\`yaml
 ---
 source: agent
-view: reference | learning
 compiled: YYYY-MM-DD
 raw_sources:
   - "[[raw/topic/books/book-title]]"
@@ -77,7 +73,6 @@ concepts:
 
 **Fields:**
 - \`source\`: Always \`agent\` for compiled files
-- \`view\`: Which compilation prompt was used (\`reference\` or \`learning\`)
 - \`compiled\`: ISO date when the file was last compiled
 - \`raw_sources\`: Wikilinks to the raw source files that informed this page
 - \`concepts\`: Tagged concepts for filtering and indexing
@@ -86,8 +81,8 @@ concepts:
 
 - Wiki-to-wiki links: \`[[concept-name]]\` within same topic
 - Wiki-to-raw links: \`[[raw/topic/books/book-title|Display Name]]\`
-- Cross-topic links: \`[[wiki/other-topic/reference/concept]]\`
-- Index-to-wiki links: \`[[wiki/topic/reference/concept|Summary]]\`
+- Cross-topic links: \`[[wiki/other-topic/concept]]\`
+- Index-to-wiki links: \`[[wiki/topic/concept|Summary]]\`
 - Always quote wikilinks in YAML frontmatter values
 
 ## Rules for Agents
@@ -157,7 +152,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
   }
 
-  // Step 4: Create folder structure (raw/, wiki/, index/, prompts/, reports/)
+  // Step 4: Create folder structure (raw/, wiki/, index/, prompts/)
   await createVaultStructure(vaultPath);
 
   // Step 5: Write README.md skill file to kb/ root
@@ -165,27 +160,27 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   const readmePath = path.join(kbRoot, 'README.md');
   await safeWrite(readmePath, README_CONTENT, vaultPath);
 
-  // Step 5b: Copy compile-reference.md prompt template to vault
+  // Step 5b: Copy compile.md prompt template to vault
   let promptContent: string;
   try {
     const promptSrcPath = path.join(
       path.dirname(url.fileURLToPath(import.meta.url)),
-      '..', 'prompts', 'compile-reference.md',
+      '..', 'prompts', 'compile.md',
     );
     promptContent = await fs.readFile(promptSrcPath, 'utf8');
   } catch {
     // Fallback: minimal prompt if the bundled template cannot be found
     promptContent = [
-      '# Compile Reference Wiki',
+      '# Compile Wiki',
       '',
       '<!-- Run kb init again after installation to get the full prompt template. -->',
       '',
-      'Compile raw source material into structured reference wiki pages.',
+      'Compile raw source material into structured wiki pages.',
       'Create one page per concept with [[concept-name]] wikilinks.',
     ].join('\n');
   }
   await safeWrite(
-    path.join(kbRoot, 'prompts', 'compile-reference.md'),
+    path.join(kbRoot, 'prompts', 'compile.md'),
     promptContent,
     vaultPath,
   );
@@ -206,9 +201,8 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/wiki/',
       'kb/index/',
       'kb/prompts/',
-      'kb/reports/',
       'kb/README.md',
-      'kb/prompts/compile-reference.md',
+      'kb/prompts/compile.md',
       'kb/.compile-state.json',
       '.kbrc.json',
     ],

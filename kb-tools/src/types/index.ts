@@ -24,14 +24,12 @@ export type Config = z.infer<typeof ConfigSchema>;
 // Every agent-generated wiki page must have this frontmatter.
 // Enforces the contract from the project spec:
 //   source: always 'agent' (distinguishes generated from user-written)
-//   view: which compilation prompt was used
 //   compiled: ISO date of last compilation
 //   raw_sources: which raw files informed this page (min 1)
 //   concepts: tagged concepts for filtering and indexing (min 1)
 
 export const FrontmatterSchema = z.object({
   source: z.literal('agent'),
-  view: z.enum(['reference', 'learning']),
   compiled: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be ISO date format: YYYY-MM-DD'),
   raw_sources: z.array(z.string()).min(1, 'Must have at least one raw source'),
   concepts: z.array(z.string()).min(1, 'Must have at least one concept'),

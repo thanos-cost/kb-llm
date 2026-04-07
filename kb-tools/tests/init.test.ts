@@ -131,16 +131,16 @@ describe('kb init integration', () => {
     expect(state).toEqual(EMPTY_STATE);
   });
 
-  test('init creates compile-reference.md prompt template in kb/prompts/', async () => {
+  test('init creates compile.md prompt template in kb/prompts/', async () => {
     // Run the actual init command against our temp directory
     await initCommand({ vaultPath: vaultPath, json: true });
 
     // Verify the prompt template was created
-    const promptPath = path.join(kbRoot, 'prompts', 'compile-reference.md');
+    const promptPath = path.join(kbRoot, 'prompts', 'compile.md');
     const content = await fs.readFile(promptPath, 'utf8');
 
     // Check for the prompt heading
-    expect(content).toContain('# Compile Reference Wiki');
+    expect(content).toContain('# Compile Wiki');
 
     // Check that linking rules are present
     expect(content).toContain('[[concept-name]]');
@@ -150,13 +150,12 @@ describe('kb init integration', () => {
     await createVaultStructure(vaultPath);
 
     // Create a wiki file with valid frontmatter
-    const topicDir = path.join(kbRoot, 'wiki', 'test-topic', 'reference');
+    const topicDir = path.join(kbRoot, 'wiki', 'test-topic');
     await fs.mkdir(topicDir, { recursive: true });
 
     const validContent = [
       '---',
       'source: agent',
-      'view: reference',
       'compiled: "2026-04-04"',
       'raw_sources:',
       '  - "[[raw/test-topic/books/test-book]]"',
@@ -179,7 +178,6 @@ describe('kb init integration', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.source).toBe('agent');
-      expect(result.data.view).toBe('reference');
       expect(result.data.compiled).toBe('2026-04-04');
       expect(result.data.raw_sources).toHaveLength(1);
       expect(result.data.concepts).toContain('test-concept');
@@ -190,12 +188,11 @@ describe('kb init integration', () => {
     await createVaultStructure(vaultPath);
 
     // Create a wiki file with INVALID frontmatter (missing required fields)
-    const topicDir = path.join(kbRoot, 'wiki', 'test-topic', 'reference');
+    const topicDir = path.join(kbRoot, 'wiki', 'test-topic');
     await fs.mkdir(topicDir, { recursive: true });
 
     const invalidContent = [
       '---',
-      'view: reference',
       'compiled: "2026-04-04"',
       '---',
       '',

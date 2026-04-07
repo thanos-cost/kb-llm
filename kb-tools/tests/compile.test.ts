@@ -2,9 +2,9 @@
  * Integration tests for the compilation pipeline.
  *
  * These tests prove the full pipeline works end-to-end by mocking the
- * LLM subprocess (callClaude). This means tests run without a live Claude
- * subscription -- the mock returns a realistic CompileOutput structure
- * that the pipeline then validates, writes, and indexes.
+ * LLM subprocess (callClaudeRaw). This means tests run without a live Claude
+ * subscription -- the mock returns a realistic ===FILE=== text output
+ * that the pipeline then parses, validates, writes, and indexes.
  *
  * Each test uses an isolated temp directory simulating an Obsidian vault
  * with raw sources, prompts, and compile state already in place.
@@ -21,51 +21,82 @@ import { parseFrontmatter } from '../src/lib/frontmatter.js';
 import { readState } from '../src/lib/state.js';
 import { resolveKbRoot } from '../src/lib/vault.js';
 import { EMPTY_STATE } from '../src/types/index.js';
-import type { ClaudeResult } from '../src/lib/llm.js';
 
 /**
  * Mock the LLM module so we never actually call the claude subprocess.
- * The mock returns a realistic CompileOutput with two concept pages,
+ * The mock returns realistic ===FILE=== text output with two concept pages,
  * a connections page, and a topic index.
+ *
+ * Note: the string must be inlined in the vi.mock factory because vi.mock
+ * is hoisted to the top of the file and can't reference outer variables.
  */
 vi.mock('../src/lib/llm.js', () => {
   return {
-    callClaude: vi.fn().mockResolvedValue({
-      result: JSON.stringify({
-        pages: [
-          {
-            filename: 'concept-alpha',
-            concepts: ['Concept Alpha', 'Alpha Basics'],
-            raw_sources: ['raw/test-topic/source1.md'],
-            content:
-              '# Concept Alpha\n\nAlpha is a foundational concept.\n\n## Details\n\nIt connects to [[concept-beta]] in important ways.\n\nSource: [[raw/test-topic/source1.md|Source 1]]\n\n## Connections\n\n- [[concept-beta]]\n',
-          },
-          {
-            filename: 'concept-beta',
-            concepts: ['Concept Beta'],
-            raw_sources: ['raw/test-topic/source2.md'],
-            content:
-              '# Concept Beta\n\nBeta builds on alpha.\n\n## Details\n\nSee [[concept-alpha]] for the basics.\n\nSource: [[raw/test-topic/source2.md|Source 2]]\n\n## Connections\n\n- [[concept-alpha]]\n',
-          },
-        ],
-        connections: {
-          content:
-            '# Connections\n\n## Overview\n\n[[concept-alpha]] and [[concept-beta]] form a core pair.\n\nAlpha provides the foundation, Beta extends it.\n',
-        },
-        topic_index: {
-          content:
-            '# Test Topic Index\n\n## Concepts\n\n- [[concept-alpha]] -- foundational concept covering basics\n- [[concept-beta]] -- builds on alpha with advanced details\n\n## Key Connections\n\nAlpha -> Beta (foundation -> extension)\n',
-        },
-      }),
-      cost_usd: 0.05,
-      is_error: false,
-      duration_ms: 5000,
-      duration_api_ms: 4500,
-    } satisfies ClaudeResult),
+    callClaudeRaw: vi.fn().mockResolvedValue(
+`===FILE===
+filename: concept-alpha
+concepts: Concept Alpha, Alpha Basics
+raw_sources: raw/test-topic/source1.md
+===CONTENT===
+# Concept Alpha
 
-    parseStructuredOutput: vi.fn().mockImplementation((result: ClaudeResult) => {
-      return JSON.parse(result.result);
-    }),
+Alpha is a foundational concept.
+
+## Details
+
+It connects to [[concept-beta]] in important ways.
+
+Source: [[raw/test-topic/source1.md|Source 1]]
+
+## Connections
+
+- [[concept-beta]]
+===FILE===
+filename: concept-beta
+concepts: Concept Beta
+raw_sources: raw/test-topic/source2.md
+===CONTENT===
+# Concept Beta
+
+Beta builds on alpha.
+
+## Details
+
+See [[concept-alpha]] for the basics.
+
+Source: [[raw/test-topic/source2.md|Source 2]]
+
+## Connections
+
+- [[concept-alpha]]
+===FILE===
+filename: connections
+concepts: connections
+raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md
+===CONTENT===
+# Connections
+
+## Overview
+
+[[concept-alpha]] and [[concept-beta]] form a core pair.
+
+Alpha provides the foundation, Beta extends it.
+===FILE===
+filename: _topic_index
+concepts: Concept Alpha, Alpha Basics, Concept Beta
+raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md
+===CONTENT===
+# Test Topic Index
+
+## Concepts
+
+- [[concept-alpha]] -- foundational concept covering basics
+- [[concept-beta]] -- builds on alpha with advanced details
+
+## Key Connections
+
+Alpha -> Beta (foundation -> extension)
+`),
   };
 });
 
@@ -84,7 +115,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(kbRoot, 'wiki'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'prompts'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'reports'), { recursive: true });
 
   // Create raw source files
   await fs.writeFile(
@@ -98,8 +128,8 @@ beforeEach(async () => {
 
   // Create the prompt template
   await fs.writeFile(
-    path.join(kbRoot, 'prompts', 'compile-reference.md'),
-    '# Compile Reference Wiki\n\nYou are compiling raw sources into wiki pages.\n',
+    path.join(kbRoot, 'prompts', 'compile.md'),
+    '# Compile Wiki\n\nYou are compiling raw sources into wiki pages.\n',
   );
 
   // Create empty compile state
@@ -114,7 +144,7 @@ afterEach(async () => {
 });
 
 describe('compileTopic', () => {
-  test('compileTopic creates wiki pages in wiki/{topic}/reference/', async () => {
+  test('compileTopic creates wiki pages in wiki/{topic}/', async () => {
     const result = await compileTopic('test-topic', vaultPath);
 
     expect(result.success).toBe(true);
@@ -125,14 +155,12 @@ describe('compileTopic', () => {
       kbRoot,
       'wiki',
       'test-topic',
-      'reference',
       'concept-alpha.md',
     );
     const betaPath = path.join(
       kbRoot,
       'wiki',
       'test-topic',
-      'reference',
       'concept-beta.md',
     );
 
@@ -150,7 +178,6 @@ describe('compileTopic', () => {
       kbRoot,
       'wiki',
       'test-topic',
-      'reference',
       'concept-alpha.md',
     );
     const content = await fs.readFile(alphaPath, 'utf8');
@@ -159,7 +186,6 @@ describe('compileTopic', () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.source).toBe('agent');
-      expect(parsed.data.view).toBe('reference');
       expect(parsed.data.raw_sources).toContain('raw/test-topic/source1.md');
       expect(parsed.data.concepts).toContain('Concept Alpha');
       expect(parsed.data.compiled).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -205,7 +231,7 @@ describe('compileTopic', () => {
     ).toBeTruthy();
 
     // Prompt hash should be recorded
-    expect(topicState.prompt_hash['compile-reference']).toBeTruthy();
+    expect(topicState.prompt_hash['compile']).toBeTruthy();
 
     // last_compile should be set
     expect(state.last_compile).toBeTruthy();
@@ -224,7 +250,6 @@ describe('compileTopic', () => {
       kbRoot,
       'wiki',
       'test-topic',
-      'reference',
       'connections.md',
     );
     const content = await fs.readFile(connectionsPath, 'utf8');
