@@ -23,8 +23,8 @@ describe('generateMasterIndex', () => {
 
   it('returns a markdown table sorted alphabetically by topic name', () => {
     const topics: TopicSummary[] = [
-      { name: 'Zeta Topic', conceptCount: 5, sourceCount: 3, lastCompiled: '2026-01-15', indexPath: 'wiki/zeta-topic/index' },
-      { name: 'Alpha Topic', conceptCount: 2, sourceCount: 1, lastCompiled: '2026-01-10', indexPath: 'wiki/alpha-topic/index' },
+      { name: 'Zeta Topic', conceptCount: 5, sourceCount: 3, noteCount: 0, lastCompiled: '2026-01-15', indexPath: 'wiki/zeta-topic/index' },
+      { name: 'Alpha Topic', conceptCount: 2, sourceCount: 1, noteCount: 0, lastCompiled: '2026-01-10', indexPath: 'wiki/alpha-topic/index' },
     ];
 
     const result = generateMasterIndex(topics);
@@ -38,7 +38,7 @@ describe('generateMasterIndex', () => {
 
   it('table rows contain wikilink, concept count, source count, and date', () => {
     const topics: TopicSummary[] = [
-      { name: 'My Topic', conceptCount: 7, sourceCount: 4, lastCompiled: '2026-03-20', indexPath: 'wiki/my-topic/index' },
+      { name: 'My Topic', conceptCount: 7, sourceCount: 4, noteCount: 0, lastCompiled: '2026-03-20', indexPath: 'wiki/my-topic/index' },
     ];
 
     const result = generateMasterIndex(topics);
@@ -59,11 +59,28 @@ describe('generateMasterIndex', () => {
     expect(parsed.data.compiled).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it('table header includes Notes column', () => {
+    const result = generateMasterIndex([]);
+    expect(result).toContain('| Topic | Concepts | Sources | Notes | Last Compiled |');
+  });
+
+  it('table row includes noteCount value', () => {
+    const topics: TopicSummary[] = [
+      { name: 'My Topic', conceptCount: 7, sourceCount: 4, noteCount: 3, lastCompiled: '2026-03-20', indexPath: 'index/my-topic-index' },
+    ];
+    const result = generateMasterIndex(topics);
+    // The row should contain: | [[link|My Topic]] | 7 | 4 | 3 | 2026-03-20 |
+    expect(result).toContain('| 3 |');
+    // Verify the Notes column appears between Sources and Last Compiled
+    const dataRow = result.split('\n').find(l => l.includes('My Topic'));
+    expect(dataRow).toMatch(/\| 4 \| 3 \| 2026-03-20 \|/);
+  });
+
   it('sorts topics alphabetically regardless of input order', () => {
     const topics: TopicSummary[] = [
-      { name: 'Charlie', conceptCount: 1, sourceCount: 1, lastCompiled: '2026-01-01', indexPath: 'wiki/charlie/index' },
-      { name: 'Alpha', conceptCount: 1, sourceCount: 1, lastCompiled: '2026-01-01', indexPath: 'wiki/alpha/index' },
-      { name: 'Bravo', conceptCount: 1, sourceCount: 1, lastCompiled: '2026-01-01', indexPath: 'wiki/bravo/index' },
+      { name: 'Charlie', conceptCount: 1, sourceCount: 1, noteCount: 0, lastCompiled: '2026-01-01', indexPath: 'wiki/charlie/index' },
+      { name: 'Alpha', conceptCount: 1, sourceCount: 1, noteCount: 0, lastCompiled: '2026-01-01', indexPath: 'wiki/alpha/index' },
+      { name: 'Bravo', conceptCount: 1, sourceCount: 1, noteCount: 0, lastCompiled: '2026-01-01', indexPath: 'wiki/bravo/index' },
     ];
 
     const result = generateMasterIndex(topics);
