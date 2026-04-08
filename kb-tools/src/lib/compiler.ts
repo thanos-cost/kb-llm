@@ -77,7 +77,7 @@ interface RawSource {
 }
 
 /** A personal note from notes/{topic}/. Read-only, never modified. */
-interface PersonalNote {
+export interface PersonalNote {
   relativePath: string;  // e.g., "notes/test-topic/my-thoughts.md"
   content: string;
 }
@@ -89,7 +89,7 @@ interface PersonalNote {
  * (notes have zero frontmatter requirement).
  * Flat scan only -- no subdirectories.
  */
-async function readTopicNotes(kbRoot: string, topic: string): Promise<PersonalNote[]> {
+export async function readTopicNotes(kbRoot: string, topic: string): Promise<PersonalNote[]> {
   const notesDir = path.join(kbRoot, 'notes', topic);
 
   try {
@@ -606,7 +606,7 @@ export async function compileTopic(
 }
 
 /** Parsed page from text output. */
-interface ParsedPage {
+export interface ParsedPage {
   filename: string;
   concepts: string[];
   raw_sources: string[];
@@ -614,7 +614,7 @@ interface ParsedPage {
 }
 
 /** Parsed output from the LLM text response. */
-interface ParsedOutput {
+export interface ParsedOutput {
   pages: ParsedPage[];
   connections: { content: string } | null;
   topicIndex: { content: string } | null;
@@ -627,7 +627,7 @@ interface ParsedOutput {
  * followed by ===CONTENT=== and the page body. This is much more reliable than
  * asking the LLM to produce a giant JSON blob — text output has no size limits.
  */
-function parseFileOutput(text: string): ParsedOutput {
+export function parseFileOutput(text: string): ParsedOutput {
   const pages: ParsedPage[] = [];
   let connections: { content: string } | null = null;
   let topicIndex: { content: string } | null = null;
@@ -718,7 +718,7 @@ function batchSources(sources: RawSource[], budget: number): RawSource[][] {
  * Recursively scan a directory and add all file paths to the set.
  * Paths are stored relative to baseDir, without .md extension.
  */
-async function scanDirectory(
+export async function scanDirectory(
   dir: string,
   baseDir: string,
   fileSet: Set<string>,
@@ -751,7 +751,7 @@ async function scanDirectory(
  * - Output ends mid-sentence or mid-paragraph
  * - Last ===CONTENT=== section has no matching next ===FILE=== and ends abruptly
  */
-function detectTruncation(output: string): boolean {
+export function detectTruncation(output: string): boolean {
   const trimmed = output.trimEnd();
   if (!trimmed) return false;
 

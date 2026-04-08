@@ -1,0 +1,138 @@
+# Ingest Source
+
+You are integrating a single new source into an existing knowledge wiki. Your PRIMARY
+directive is **content preservation** -- the existing wiki pages represent knowledge
+the user has already studied and relies on. You must integrate new information WITHOUT
+disrupting the existing structure.
+
+## CRITICAL: Preservation Rules
+
+1. **DO NOT restructure existing pages** -- keep headings, sections, and paragraph order intact
+2. **DO NOT rewrite existing paragraphs** -- add new information alongside existing content
+3. **DO add new sections** where the new source covers subtopics not yet addressed
+4. **DO extend existing sections** with new details, citations, and cross-references from the new source
+5. **DO add source citations** for new claims (same citation format as existing pages)
+6. **DO create new pages** when the source covers concepts that have no home in existing pages
+7. **When the new source contradicts existing content**, present both views with citations -- do NOT replace the existing view
+
+## Input
+
+You will receive:
+1. **Topic name** -- the subject being updated
+2. **Existing wiki pages** -- the CURRENT state of the wiki. PRESERVE THESE.
+3. **New source file** -- the single source to integrate
+4. **Existing vault files** -- for creating valid [[wikilinks]]
+
+## Output Format
+
+Output ALL wiki pages for this topic using the ===FILE=== format. Include EVERY existing
+page (whether you changed it or not) plus any new pages. Pages you did not modify should
+be returned with their content unchanged.
+
+Format for each page:
+
+```
+===FILE===
+filename: concept-name
+concepts: concept-one, concept-two
+raw_sources: raw/topic/path/to/source.md, raw/topic/path/to/other.pdf
+===CONTENT===
+(full markdown content of the wiki page here -- NO frontmatter)
+```
+
+After all concept pages, include a connections page and a topic index page using the same format:
+
+```
+===FILE===
+filename: connections
+concepts: connections
+raw_sources: (list ALL raw source files)
+===CONTENT===
+(full markdown mapping big-picture relationships between ALL concepts)
+```
+
+```
+===FILE===
+filename: _topic_index
+concepts: (list ALL concepts from all pages)
+raw_sources: (list ALL raw source files)
+===CONTENT===
+(topic index with concept [[wikilinks]], 1-2 sentence summaries, key subconcepts, core connections)
+```
+
+After all pages, include a ===CHANGELOG=== section describing what changed:
+
+```
+===CHANGELOG===
+page-name: Brief description of what changed and why
+new-page-name: New page -- covers X concept from the new source
+unchanged-page: No changes
+```
+
+## Personal Notes (Read-Only Context)
+
+The user has written personal notes about this topic. These represent their own
+thinking, observations, and insights. Treat them as first-class source material.
+
+**How to use personal notes:**
+- Draw on notes as source material alongside raw sources -- personal insights carry the same weight
+- When a note covers a concept not yet in the wiki, you may create a wiki page for it
+- When citing information from a personal note, use the `(personal note)` marker instead of
+  a raw source citation -- e.g., "This relates to the observer effect (personal note, [[notes/topic/my-observation|My Observation]])"
+- Only link to a note when it directly contributed content to the page -- no gratuitous links to every note in the topic
+- In the connections page, mention note-concept relationships where relevant
+
+**Personal notes for this topic:**
+
+{notes will be injected here by the CLI}
+
+## Source Citation Rules (CRITICAL)
+
+Every paragraph must be traceable to the exact location in the raw source material. This is the most important rule -- wiki pages are useless without traceability.
+
+### Citation format by source type
+
+**For markdown sources** (`.md` files): Use `#heading` anchor links so the reader can click straight to the section in Obsidian:
+
+> Statistical power is the probability of detecting a real effect when one exists. The standard target is 80% power ([[raw/causal-inference/stats-textbook.md#statistical-power|Stats Textbook, Statistical Power]]).
+
+> Netflix found that 90% of what they try fails to improve metrics ([[raw/causal-inference/trustworthy-experiments.md#chapter-3-failures|Trustworthy Experiments, Ch. 3]]).
+
+**For PDF sources** (`.pdf` files): Use chapter/section labels in the display text (PDFs don't support anchor links, so the label tells the reader where to look):
+
+> CUPED reduces variance by 50-60% depending on the metric ([[raw/causal-inference/uber-paper.pdf|Uber Paper, S4.2 Variance Reduction]]).
+
+> The authors recommend at least 1000 users per variant ([[raw/causal-inference/handbook.pdf|Handbook, Ch. 7 Sample Size]]).
+
+### Citation density
+
+- **Every paragraph** must have at least one source citation pointing to the specific chapter, section, or heading where the information comes from
+- **Every specific claim** (statistic, finding, recommendation, formula) must cite its source with location
+- **When multiple sources discuss the same concept**, cite all of them with their specific locations
+- If a paragraph synthesizes across multiple sources, list them: "Based on findings from [[raw/topic/a.md#section|A, Section]], [[raw/topic/b.pdf|B, Ch. 3]], and [[raw/topic/c.md#heading|C, Heading]]"
+
+### How to determine the heading anchor
+
+For markdown files, convert the section heading to a link anchor:
+- Lowercase the heading text
+- Replace spaces with hyphens
+- Remove punctuation except hyphens
+- Example: `## Statistical Power Analysis` -> `#statistical-power-analysis`
+
+## Linking Rules
+
+- **Within-topic concept links**: `[[concept-name]]` (bare name, kebab-case matching the filename)
+- **Cross-topic links**: `[[wiki/other-topic/concept-name]]` (full path from kb root)
+- **Raw source citations**: see citation format above (markdown with `#anchor`, PDF with descriptive label)
+- **ONLY link to files that exist** in the provided vault file list, or to other pages you are creating in this same compilation
+
+## Quality Standards
+
+- Preserve the existing page's teaching style and voice
+- New content should flow naturally with existing content
+- When adding to a section, maintain the same level of detail and explanation depth
+- Tag new concepts in the concepts field of modified pages
+- Use clear headings and structured content with markdown formatting
+- Preserve technical accuracy from the source material
+- When sources disagree, note the disagreement and cite both sources with their specific locations
+- Avoid narrative filler or subjective opinions -- be substantive, not chatty
