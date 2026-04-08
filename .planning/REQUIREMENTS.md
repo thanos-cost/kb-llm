@@ -46,7 +46,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **NOTE-04**: Per-topic indexes include a clearly labeled "Personal Notes" section listing notes alongside wiki articles, so both are discoverable from one place
 - [x] **NOTE-05**: Master index includes personal note counts per topic alongside wiki article counts
 - [x] **NOTE-06**: Wiki pages can contain `[[wikilinks]]` to personal notes and personal notes can link to wiki pages -- cross-linking between the two is fully supported and validated
-- [x] **NOTE-07**: `kb validate` checks personal note frontmatter (`source: human` required) and reports validation errors without modifying the notes
+- [x] **NOTE-07**: `kb validate` skips notes/ entirely -- notes require no frontmatter, the folder location is the signal, and validate never reports errors on note files
 
 ### Link Integrity
 
