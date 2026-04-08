@@ -18,6 +18,7 @@ import { compileCommand } from './commands/compile.js';
 import { convertCommand } from './commands/convert.js';
 import { ingestCommand } from './commands/ingest.js';
 import { queryCommand } from './commands/query.js';
+import { lintCommand } from './commands/lint.js';
 
 const program = new Command();
 
@@ -76,5 +77,14 @@ program
   .option('--model <model>', 'Claude model to use')
   .option('--json', 'Output results as JSON')
   .action(queryCommand);
+
+program
+  .command('lint')
+  .description('Audit a topic for gaps, staleness, orphans, and quality issues')
+  .argument('<topic>', 'Topic name to audit')
+  .option('--prompt <name>', 'Prompt template name (default: lint)')
+  .option('--model <model>', 'Claude model to use')
+  .option('--json', 'Output results as JSON')
+  .action(lintCommand);
 
 program.parse();
