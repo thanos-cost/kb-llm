@@ -35,8 +35,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Activity Log
 
-- [ ] **LOG-01**: `log.md` at kb/ root is an append-only chronological record of all operations (ingests, compiles, queries, lint passes) with timestamps
-- [ ] **LOG-02**: Each log entry includes operation type, topic, source/query, and a brief summary of what changed
+- [x] **LOG-01**: `log.md` at kb/ root is an append-only chronological record of all operations (ingests, compiles, queries, lint passes) with timestamps
+- [x] **LOG-02**: Each log entry includes operation type, topic, source/query, and a brief summary of what changed
 
 ### Personal Notes
 
@@ -140,8 +140,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INGS-03 | Phase 3 | Pending |
 | INGS-04 | Phase 3 | Pending |
 | INGS-05 | Phase 3 | Pending |
-| LOG-01 | Phase 3 | Pending |
-| LOG-02 | Phase 3 | Pending |
+| LOG-01 | Phase 3 | Complete |
+| LOG-02 | Phase 3 | Complete |
 | LINK-01 | Phase 2 | Complete |
 | LINK-02 | Phase 2 | Complete |
 | LINK-03 | Phase 2 | Complete |

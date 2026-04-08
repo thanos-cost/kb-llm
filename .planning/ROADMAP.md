@@ -114,5 +114,5 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
 | 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
-| 3. Incremental Ingestion | 0/3 | Not started | - |
+| 3. Incremental Ingestion | 1/3 | In Progress | - |
 | 4. Operational Features | 0/? | Not started | - |
