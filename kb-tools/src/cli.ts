@@ -17,6 +17,7 @@ import { validateCommand } from './commands/validate.js';
 import { compileCommand } from './commands/compile.js';
 import { convertCommand } from './commands/convert.js';
 import { ingestCommand } from './commands/ingest.js';
+import { queryCommand } from './commands/query.js';
 
 const program = new Command();
 
@@ -64,5 +65,16 @@ program
   .option('--model <model>', 'Claude model to use (e.g. opus, "opus[1m]" for 1M context)')
   .option('--json', 'Output results as JSON')
   .action(ingestCommand);
+
+program
+  .command('query')
+  .description('Query the knowledge base on a topic')
+  .argument('<topic>', 'Topic name to query against')
+  .argument('<question>', 'The question to answer (use quotes)')
+  .option('--save', 'Save the result to raw/{topic}/reports/ for future compilation')
+  .option('--prompt <name>', 'Prompt template name (default: query)')
+  .option('--model <model>', 'Claude model to use')
+  .option('--json', 'Output results as JSON')
+  .action(queryCommand);
 
 program.parse();
