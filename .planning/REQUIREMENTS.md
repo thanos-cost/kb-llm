@@ -64,11 +64,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Health Checks (Lint)
 
-- [ ] **HLTH-01**: User can audit a topic for gaps -- concepts mentioned in raw sources but missing from wiki
-- [ ] **HLTH-02**: User can audit a topic for staleness -- wiki pages compiled from sources that have since changed
-- [ ] **HLTH-03**: Lint identifies orphan pages (no inbound links), missing cross-references, and contradictions between pages
-- [ ] **HLTH-04**: Lint suggests new questions to investigate and new sources to look for
-- [ ] **HLTH-05**: Lint reviews the schema (README.md, prompt templates) against how the wiki has actually grown and suggests improvements -- e.g., new conventions, missing instructions, prompt tweaks based on observed output quality
+- [x] **HLTH-01**: User can audit a topic for gaps -- concepts mentioned in raw sources but missing from wiki
+- [x] **HLTH-02**: User can audit a topic for staleness -- wiki pages compiled from sources that have since changed
+- [x] **HLTH-03**: Lint identifies orphan pages (no inbound links), missing cross-references, and contradictions between pages
+- [x] **HLTH-04**: Lint suggests new questions to investigate and new sources to look for
+- [x] **HLTH-05**: Lint reviews the schema (README.md, prompt templates) against how the wiki has actually grown and suggests improvements -- e.g., new conventions, missing instructions, prompt tweaks based on observed output quality
 
 ### Source Citations
 
@@ -150,11 +150,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QURY-02 | Phase 4 | Complete |
 | QURY-03 | Phase 4 | Complete |
 | QURY-04 | Phase 4 | Complete |
-| HLTH-01 | Phase 4 | Pending |
-| HLTH-02 | Phase 4 | Pending |
-| HLTH-03 | Phase 4 | Pending |
-| HLTH-04 | Phase 4 | Pending |
-| HLTH-05 | Phase 4 | Pending |
+| HLTH-01 | Phase 4 | Complete |
+| HLTH-02 | Phase 4 | Complete |
+| HLTH-03 | Phase 4 | Complete |
+| HLTH-04 | Phase 4 | Complete |
+| HLTH-05 | Phase 4 | Complete |
 | NOTE-01 | Phase 2.1 | Complete |
 | NOTE-02 | Phase 2.1 | Complete |
 | NOTE-03 | Phase 2.1 | Complete |
