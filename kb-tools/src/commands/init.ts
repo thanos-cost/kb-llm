@@ -4,7 +4,7 @@
  * Performs these steps in order:
  * 1. Determine vault path (from --vault-path flag or interactive prompt)
  * 2. Validate that the vault path exists on disk
- * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/)
+ * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/, notes/)
  * 4. Write the README.md skill file to kb/ root
  * 5. Initialize an empty .compile-state.json
  * 6. Save .kbrc.json config at the project root
@@ -39,6 +39,7 @@ and compiled by an LLM into structured, interlinked wiki pages.
 | Folder | Owner | Purpose |
 |--------|-------|---------|
 | \`raw/\` | User | Source material (books, articles, notes). **Never modified by the agent.** |
+| \`notes/\` | User | Personal notes and observations. **Never modified by the agent.** |
 | \`wiki/\` | Agent | Compiled wiki pages organized by topic |
 | \`index/\` | Agent | Navigation layer -- master index and per-topic indexes |
 | \`prompts/\` | Agent | Prompt templates for compilation, query, and update operations |
@@ -85,6 +86,19 @@ concepts:
 - Index-to-wiki links: \`[[wiki/topic/concept|Summary]]\`
 - Always quote wikilinks in YAML frontmatter values
 
+## Personal Notes
+
+Users may place personal notes in \`notes/{topic}/\` directories. These are first-class source material:
+
+- Notes are read during compilation as additional context alongside raw sources
+- Notes require NO frontmatter -- the folder location is the signal
+- Notes are flat: \`notes/{topic}/*.md\`, no subfolders
+- When citing information from a personal note, use \`(personal note)\` marker:
+  \`concept relates to X (personal note, [[notes/topic/my-note|My Note]])\`
+- Wiki pages link to notes ONLY when the note directly contributed content
+- Per-topic indexes include a "Personal Notes" section listing all notes
+- The \`notes/\` directory has the same write protection as \`raw/\` -- agents cannot modify it
+
 ## Rules for Agents
 
 1. **NEVER modify, move, or delete files in \`raw/\`** -- this is an inviolable boundary
@@ -93,6 +107,7 @@ concepts:
 4. **Start queries at indexes**, drill down only as needed
 5. **Regenerate indexes** after every compilation
 6. **Write atomically** -- use temp files, validate, then move to final location
+7. **NEVER modify, move, or delete files in \`notes/\`** -- same inviolable boundary as \`raw/\`
 
 ## Compression Pyramid
 
@@ -152,7 +167,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
   }
 
-  // Step 4: Create folder structure (raw/, wiki/, index/, prompts/)
+  // Step 4: Create folder structure (raw/, wiki/, index/, prompts/, notes/)
   await createVaultStructure(vaultPath);
 
   // Step 5: Write README.md skill file to kb/ root
@@ -201,6 +216,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/wiki/',
       'kb/index/',
       'kb/prompts/',
+      'kb/notes/',
       'kb/README.md',
       'kb/prompts/compile.md',
       'kb/.compile-state.json',
