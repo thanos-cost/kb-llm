@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes (completed 2026-04-07)
 - [x] **Phase 2.1: Personal Notes Integration** [INSERTED] - Protected personal notes that coexist with wiki content, visible to the LLM but never modified by it (completed 2026-04-08)
 - [x] **Phase 3: Incremental Ingestion** - Ingest one source at a time, updating existing wiki pages and growing the wiki organically, with activity logging (completed 2026-04-08)
-- [ ] **Phase 4: Operational Features** - Query flow, health checks (lint), and wiki maintenance
+- [x] **Phase 4: Operational Features** - Query flow, health checks (lint), and wiki maintenance (completed 2026-04-08)
 
 ## Phase Details
 
@@ -102,8 +102,8 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md -- Query pipeline (querier.ts), query.md prompt template, kb query CLI command with --save flag, LogEntry extension
-- [ ] 04-02-PLAN.md -- Lint pipeline (linter.ts) with deterministic staleness/orphan detection + LLM semantic analysis, lint.md prompt template, kb lint CLI command
-- [ ] 04-03-PLAN.md -- Init updates: copy query.md and lint.md prompt templates, create reports/ directory, update README documentation
+- [x] 04-02-PLAN.md -- Lint pipeline (linter.ts) with deterministic staleness/orphan detection + LLM semantic analysis, lint.md prompt template, kb lint CLI command
+- [x] 04-03-PLAN.md -- Init updates: copy query.md and lint.md prompt templates, create reports/ directory, update README documentation
 
 ## Progress
 
@@ -116,4 +116,4 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
 | 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
 | 3. Incremental Ingestion | 3/3 | Complete | 2026-04-08 |
-| 4. Operational Features | 1/3 | In Progress | - |
+| 4. Operational Features | 3/3 | Complete | 2026-04-08 |
