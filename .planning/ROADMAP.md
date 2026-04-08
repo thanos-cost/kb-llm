@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation and Safety** - Vault scaffolding, frontmatter schema, compile state format, raw source protection guarantees (completed 2026-04-04)
 - [x] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes (completed 2026-04-07)
-- [ ] **Phase 2.1: Personal Notes Integration** [INSERTED] - Protected personal notes that coexist with wiki content, visible to the LLM but never modified by it
+- [x] **Phase 2.1: Personal Notes Integration** [INSERTED] - Protected personal notes that coexist with wiki content, visible to the LLM but never modified by it (completed 2026-04-08)
 - [ ] **Phase 3: Incremental Ingestion** - Ingest one source at a time, updating existing wiki pages and growing the wiki organically, with activity logging
 - [ ] **Phase 4: Operational Features** - Query flow, health checks (lint), and wiki maintenance
 
@@ -112,6 +112,6 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 |-------|----------------|--------|-----------|
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
-| 2.1. Personal Notes Integration | 1/2 | In Progress | - |
+| 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
 | 3. Incremental Ingestion | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
