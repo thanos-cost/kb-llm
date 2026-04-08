@@ -65,12 +65,12 @@ Plans:
   4. Compiled wiki pages can contain `[[wikilinks]]` to personal notes that resolve correctly in Obsidian
   5. Per-topic indexes include a clearly labeled "Personal Notes" section listing all notes for the topic
   6. Master index includes personal note counts per topic alongside wiki article counts
-  7. `kb validate` checks personal note frontmatter (`source: human` required) and reports validation errors
-**Plans**: TBD
+  7. `kb validate` skips notes entirely -- no frontmatter enforcement (per user decision, notes are zero-friction)
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02.1-01: TBD
-- [ ] 02.1-02: TBD
+- [ ] 02.1-01-PLAN.md -- Notes/ directory in vault structure, write-protection boundary (assertNotNotes), and init README documentation
+- [ ] 02.1-02-PLAN.md -- Notes reading in compilation pipeline, prompt template update, programmatic index sections, and master index Notes column
 
 ### Phase 3: Incremental Ingestion
 **Goal**: The wiki grows organically one source at a time -- each new source updates existing wiki pages and creates new ones as needed, with all activity logged chronologically
@@ -112,6 +112,6 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 |-------|----------------|--------|-----------|
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
-| 2.1. Personal Notes Integration | 0/? | Not started | - |
+| 2.1. Personal Notes Integration | 0/2 | Not started | - |
 | 3. Incremental Ingestion | 0/? | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
