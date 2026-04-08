@@ -101,7 +101,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01-PLAN.md -- Query pipeline (querier.ts), query.md prompt template, kb query CLI command with --save flag, LogEntry extension
+- [x] 04-01-PLAN.md -- Query pipeline (querier.ts), query.md prompt template, kb query CLI command with --save flag, LogEntry extension
 - [ ] 04-02-PLAN.md -- Lint pipeline (linter.ts) with deterministic staleness/orphan detection + LLM semantic analysis, lint.md prompt template, kb lint CLI command
 - [ ] 04-03-PLAN.md -- Init updates: copy query.md and lint.md prompt templates, create reports/ directory, update README documentation
 
@@ -116,4 +116,4 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
 | 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
 | 3. Incremental Ingestion | 3/3 | Complete | 2026-04-08 |
-| 4. Operational Features | 0/3 | Not started | - |
+| 4. Operational Features | 1/3 | In Progress | - |

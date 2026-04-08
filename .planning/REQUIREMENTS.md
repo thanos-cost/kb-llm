@@ -57,10 +57,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Query Flow
 
-- [ ] **QURY-01**: User can query the knowledge base and get synthesized answers using the layered flow: index -> wiki -> raw drill-down
-- [ ] **QURY-02**: Query prompt template instructs the LLM to start at indexes and drill down only as needed -- not context-stuff everything
-- [ ] **QURY-03**: Query response cites which wiki pages and raw sources were consulted
-- [ ] **QURY-04**: Valuable query results can be filed back into the wiki as new pages -- explorations compound in the knowledge base
+- [x] **QURY-01**: User can query the knowledge base and get synthesized answers using the layered flow: index -> wiki -> raw drill-down
+- [x] **QURY-02**: Query prompt template instructs the LLM to start at indexes and drill down only as needed -- not context-stuff everything
+- [x] **QURY-03**: Query response cites which wiki pages and raw sources were consulted
+- [x] **QURY-04**: Valuable query results can be filed back into the wiki as new pages -- explorations compound in the knowledge base
 
 ### Health Checks (Lint)
 
@@ -146,10 +146,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LINK-02 | Phase 2 | Complete |
 | LINK-03 | Phase 2 | Complete |
 | LINK-04 | Phase 2 | Complete |
-| QURY-01 | Phase 4 | Pending |
-| QURY-02 | Phase 4 | Pending |
-| QURY-03 | Phase 4 | Pending |
-| QURY-04 | Phase 4 | Pending |
+| QURY-01 | Phase 4 | Complete |
+| QURY-02 | Phase 4 | Complete |
+| QURY-03 | Phase 4 | Complete |
+| QURY-04 | Phase 4 | Complete |
 | HLTH-01 | Phase 4 | Pending |
 | HLTH-02 | Phase 4 | Pending |
 | HLTH-03 | Phase 4 | Pending |
