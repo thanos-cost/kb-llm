@@ -2,13 +2,14 @@
  * Vault path resolution and folder structure creation.
  *
  * The vault is the Obsidian vault on disk. Inside it, we create a kb/
- * directory with 4 subdirectories:
+ * directory with 5 subdirectories:
  *
  *   kb/
  *     raw/       - User's raw source files (NEVER modified by the system)
  *     wiki/      - Agent-compiled wiki pages
  *     index/     - Auto-generated index and concept pages
  *     prompts/   - Compilation prompt templates
+ *     notes/     - User's personal notes (NEVER modified by the system)
  *
  * createVaultStructure is idempotent -- running it multiple times is safe.
  * It uses fs.mkdir with { recursive: true } which is a no-op if the
@@ -19,10 +20,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 /**
- * The four directories that make up the kb structure inside the vault.
- * raw/ is the source of truth, everything else is derived.
+ * The five directories that make up the kb structure inside the vault.
+ * raw/ is the source of truth, notes/ are user personal notes, everything else is derived.
  */
-export const KB_DIRS = ['raw', 'wiki', 'index', 'prompts'] as const;
+export const KB_DIRS = ['raw', 'wiki', 'index', 'prompts', 'notes'] as const;
 
 /**
  * Resolve the kb/ root directory path from the vault path.

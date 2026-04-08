@@ -1,14 +1,18 @@
 /**
  * Safety module -- raw boundary guard and atomic write wrapper.
  *
- * This module enforces the two most critical safety invariants:
+ * This module enforces the three most critical safety invariants:
  *
  * 1. SAFE-01: The raw/ directory is read-only. Any attempt to write, move,
  *    or delete a file inside raw/ throws a RawBoundaryError. This is enforced
  *    by resolving paths to absolutes and comparing against the raw/ boundary,
  *    which catches path traversal attacks (../../raw/).
  *
- * 2. SAFE-02: All writes are atomic. Files are written to a temp location first,
+ * 2. The notes/ directory is read-only. Any attempt to write, move, or delete
+ *    a file inside notes/ throws a NotesBoundaryError. Same path resolution
+ *    strategy as raw/ to neutralize traversal attacks.
+ *
+ * 3. SAFE-02: All writes are atomic. Files are written to a temp location first,
  *    then renamed to the final path. If anything fails, no partial file remains.
  *    This is handled by the write-file-atomic library.
  *
@@ -32,6 +36,17 @@ export class RawBoundaryError extends Error {
 }
 
 /**
+ * Custom error thrown when code attempts to write to the protected notes/ directory.
+ * Named error class so it can be caught and handled specifically.
+ */
+export class NotesBoundaryError extends Error {
+  constructor(targetPath: string) {
+    super(`Write rejected: ${targetPath} is inside notes/ (protected boundary)`);
+    this.name = 'NotesBoundaryError';
+  }
+}
+
+/**
  * Guard function that throws if the target path is inside the raw/ directory.
  *
  * Uses path.resolve() to convert to absolute paths before comparison,
@@ -51,7 +66,26 @@ export function assertNotRaw(targetPath: string, vaultPath: string): void {
 }
 
 /**
- * Write a file atomically, after verifying the target is not inside raw/.
+ * Guard function that throws if the target path is inside the notes/ directory.
+ *
+ * Uses path.resolve() to convert to absolute paths before comparison,
+ * which neutralizes path traversal attacks like ../notes/topic/file.md.
+ *
+ * @param targetPath - The path being written to (relative or absolute)
+ * @param vaultPath - The root path of the Obsidian vault
+ * @throws NotesBoundaryError if targetPath resolves inside notes/
+ */
+export function assertNotNotes(targetPath: string, vaultPath: string): void {
+  const resolved = path.resolve(targetPath);
+  const notesDir = path.resolve(vaultPath, 'kb', 'notes');
+
+  if (resolved === notesDir || resolved.startsWith(notesDir + path.sep)) {
+    throw new NotesBoundaryError(targetPath);
+  }
+}
+
+/**
+ * Write a file atomically, after verifying the target is not inside raw/ or notes/.
  *
  * The atomic write pattern: write to a temp file in the same directory,
  * then rename to the final path. If the process crashes mid-write,
@@ -61,6 +95,7 @@ export function assertNotRaw(targetPath: string, vaultPath: string): void {
  * @param content - The file content (UTF-8 string)
  * @param vaultPath - The root path of the Obsidian vault
  * @throws RawBoundaryError if targetPath is inside raw/
+ * @throws NotesBoundaryError if targetPath is inside notes/
  */
 export async function safeWrite(
   targetPath: string,
@@ -68,6 +103,7 @@ export async function safeWrite(
   vaultPath: string,
 ): Promise<void> {
   assertNotRaw(targetPath, vaultPath);
+  assertNotNotes(targetPath, vaultPath);
   await writeFileAtomic(targetPath, content, { encoding: 'utf8' });
 }
 
@@ -77,11 +113,13 @@ export async function safeWrite(
  * @param targetPath - The file to delete
  * @param vaultPath - The root path of the Obsidian vault
  * @throws RawBoundaryError if targetPath is inside raw/
+ * @throws NotesBoundaryError if targetPath is inside notes/
  */
 export async function safeDelete(
   targetPath: string,
   vaultPath: string,
 ): Promise<void> {
   assertNotRaw(targetPath, vaultPath);
+  assertNotNotes(targetPath, vaultPath);
   await fs.unlink(targetPath);
 }
