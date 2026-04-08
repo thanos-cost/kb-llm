@@ -44,6 +44,23 @@ raw_sources: (list ALL raw source files)
 (topic index with concept [[wikilinks]], 1-2 sentence summaries, key subconcepts, core connections)
 ```
 
+## Personal Notes (Read-Only Context)
+
+The user has written personal notes about this topic. These represent their own
+thinking, observations, and insights. Treat them as first-class source material.
+
+**How to use personal notes:**
+- Draw on notes as source material alongside raw sources -- personal insights carry the same weight
+- When a note covers a concept not yet in the wiki, you may create a wiki page for it
+- When citing information from a personal note, use the `(personal note)` marker instead of
+  a raw source citation -- e.g., "This relates to the observer effect (personal note, [[notes/topic/my-observation|My Observation]])"
+- Only link to a note when it directly contributed content to the page -- no gratuitous links to every note in the topic
+- In the connections page, mention note-concept relationships where relevant
+
+**Personal notes for this topic:**
+
+{notes will be injected here by the CLI}
+
 ## Content Guidelines
 
 Write wiki pages that help someone **build understanding**, not just look up facts. For each concept page:

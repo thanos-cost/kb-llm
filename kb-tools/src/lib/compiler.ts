@@ -76,6 +76,40 @@ interface RawSource {
   content: string;
 }
 
+/** A personal note from notes/{topic}/. Read-only, never modified. */
+interface PersonalNote {
+  relativePath: string;  // e.g., "notes/test-topic/my-thoughts.md"
+  content: string;
+}
+
+/**
+ * Read all .md files from notes/{topic}/ directory.
+ * Returns empty array if directory doesn't exist or is empty.
+ * Reads files with plain fs.readFile -- no frontmatter parsing
+ * (notes have zero frontmatter requirement).
+ * Flat scan only -- no subdirectories.
+ */
+async function readTopicNotes(kbRoot: string, topic: string): Promise<PersonalNote[]> {
+  const notesDir = path.join(kbRoot, 'notes', topic);
+
+  try {
+    await fs.access(notesDir);
+  } catch {
+    return [];  // No notes for this topic -- that's fine
+  }
+
+  const entries = await fs.readdir(notesDir);
+  const mdFiles = entries.filter(f => f.endsWith('.md')).sort();
+
+  const notes: PersonalNote[] = [];
+  for (const file of mdFiles) {
+    const content = await fs.readFile(path.join(notesDir, file), 'utf8');
+    notes.push({ relativePath: `notes/${topic}/${file}`, content });
+  }
+
+  return notes;
+}
+
 /**
  * Compile a topic's raw sources into wiki pages.
  *
@@ -177,10 +211,19 @@ export async function compileTopic(
 
   console.log(`Reading ${sources.length} raw sources...`);
 
+  // --- Stage 1c: Read personal notes ---
+  const notes = await readTopicNotes(kbRoot, topic);
+  if (notes.length > 0) {
+    console.log(`Reading ${notes.length} personal notes...`);
+  }
+
   // --- Stage 2: Check context limits ---
   const rawContent = sources.map((s) => s.content).join('\n\n');
   const rawTokens = estimateTokens(rawContent);
-  const contextWarning = checkContextLimits(rawTokens);
+  const notesContent = notes.map(n => n.content).join('\n\n');
+  const notesTokens = estimateTokens(notesContent);
+  const totalInputTokens = rawTokens + notesTokens;
+  const contextWarning = checkContextLimits(totalInputTokens);
   if (contextWarning) {
     console.log(pc.yellow(contextWarning));
   }
@@ -235,6 +278,18 @@ export async function compileTopic(
     for (const source of batch) {
       fullPrompt += `### File: ${source.relativePath}\n\n${source.content}\n\n`;
     }
+    // Inject personal notes as extra context (if any exist)
+    if (notes.length > 0) {
+      fullPrompt += '## Personal Notes (Read-Only Context)\n\n';
+      fullPrompt += 'The user has written personal notes about this topic. ';
+      fullPrompt += 'Treat them as first-class source material. ';
+      fullPrompt += 'Use (personal note) citation marker when referencing them. ';
+      fullPrompt += 'Only link to a note when it directly contributed content.\n\n';
+      for (const note of notes) {
+        fullPrompt += `### Note: ${note.relativePath}\n\n${note.content}\n\n`;
+      }
+    }
+
     fullPrompt += '## Existing Vault Files\n\n';
     for (const file of vaultFiles) {
       fullPrompt += `${file}\n`;
@@ -328,6 +383,14 @@ export async function compileTopic(
   augmentedFiles.add(`wiki/${topic}/connections`);
   augmentedFiles.add('connections');
 
+  // Add notes to augmented file set for link validation
+  for (const note of notes) {
+    // Add full path (without .md for resolution)
+    augmentedFiles.add(note.relativePath.replace(/\.md$/, ''));
+    // Add bare name for within-topic resolution
+    augmentedFiles.add(path.basename(note.relativePath, '.md'));
+  }
+
   const allContent = [
     ...output.pages.map((p) => p.content),
     output.connections?.content ?? '',
@@ -358,6 +421,27 @@ export async function compileTopic(
 
   const today = new Date().toISOString().split('T')[0];
   const allRawSources = sources.map((s) => s.relativePath);
+
+  // Programmatically append Personal Notes section to topic index
+  if (notes.length > 0 && output.topicIndex) {
+    let notesSection = '\n\n## Personal Notes\n\n';
+    for (const note of notes) {
+      const displayName = path.basename(note.relativePath, '.md');
+      notesSection += `- [[${note.relativePath.replace(/\.md$/, '')}|${displayName}]]\n`;
+    }
+    output.topicIndex.content += notesSection;
+  }
+
+  // Programmatically append Personal Notes section to connections
+  if (notes.length > 0 && output.connections) {
+    let notesSection = '\n\n## Personal Notes\n\n';
+    notesSection += 'The following personal notes contributed to this topic:\n\n';
+    for (const note of notes) {
+      const displayName = path.basename(note.relativePath, '.md');
+      notesSection += `- [[${note.relativePath.replace(/\.md$/, '')}|${displayName}]]\n`;
+    }
+    output.connections.content += notesSection;
+  }
 
   // Prepare all files before writing (collect first, then write for atomicity)
   const filesToWrite: Array<{ path: string; content: string }> = [];
@@ -478,10 +562,21 @@ export async function compileTopic(
       lastCompiled = parsed.data.compiled;
     }
 
+    // Count personal notes for this topic
+    let noteCount = 0;
+    try {
+      const notesDir = path.join(kbRoot, 'notes', topicName);
+      const noteEntries = await fs.readdir(notesDir);
+      noteCount = noteEntries.filter(f => f.endsWith('.md')).length;
+    } catch {
+      // No notes directory for this topic
+    }
+
     topicSummaries.push({
       name: topicName,
       conceptCount,
       sourceCount,
+      noteCount,
       lastCompiled,
       indexPath: `index/${indexFile.replace(/\.md$/, '')}`,
     });
