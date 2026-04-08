@@ -27,10 +27,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Incremental Ingestion
 
-- [ ] **INGS-01**: User can run `kb ingest <topic> <file>` to process a single new raw source into the existing wiki
-- [ ] **INGS-02**: Ingestion reads existing wiki pages for the topic, reads the new source, and updates relevant pages with new information (not just appending -- integrating)
-- [ ] **INGS-03**: Ingestion creates new wiki pages when the source covers concepts not yet in the wiki and no good connection to existing pages exists
-- [ ] **INGS-04**: Ingestion preserves paragraph-level source citations -- new claims cite the new source with chapter/section precision
+- [x] **INGS-01**: User can run `kb ingest <topic> <file>` to process a single new raw source into the existing wiki
+- [x] **INGS-02**: Ingestion reads existing wiki pages for the topic, reads the new source, and updates relevant pages with new information (not just appending -- integrating)
+- [x] **INGS-03**: Ingestion creates new wiki pages when the source covers concepts not yet in the wiki and no good connection to existing pages exists
+- [x] **INGS-04**: Ingestion preserves paragraph-level source citations -- new claims cite the new source with chapter/section precision
 - [ ] **INGS-05**: `kb compile` remains available for bootstrapping (many sources at once) while `kb ingest` is the primary ongoing workflow
 
 ### Activity Log
@@ -135,10 +135,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-06 | Phase 2 | Complete |
 | COMP-07 | Phase 2 | Complete |
 | COMP-08 | Phase 2 | Complete |
-| INGS-01 | Phase 3 | Pending |
-| INGS-02 | Phase 3 | Pending |
-| INGS-03 | Phase 3 | Pending |
-| INGS-04 | Phase 3 | Pending |
+| INGS-01 | Phase 3 | Complete |
+| INGS-02 | Phase 3 | Complete |
+| INGS-03 | Phase 3 | Complete |
+| INGS-04 | Phase 3 | Complete |
 | INGS-05 | Phase 3 | Pending |
 | LOG-01 | Phase 3 | Complete |
 | LOG-02 | Phase 3 | Complete |
