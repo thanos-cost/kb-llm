@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation and Safety** - Vault scaffolding, frontmatter schema, compile state format, raw source protection guarantees (completed 2026-04-04)
 - [x] **Phase 2: Core Compilation Pipeline** - End-to-end compilation of raw sources into validated, interlinked wiki pages with indexes (completed 2026-04-07)
 - [x] **Phase 2.1: Personal Notes Integration** [INSERTED] - Protected personal notes that coexist with wiki content, visible to the LLM but never modified by it (completed 2026-04-08)
-- [ ] **Phase 3: Incremental Ingestion** - Ingest one source at a time, updating existing wiki pages and growing the wiki organically, with activity logging
+- [x] **Phase 3: Incremental Ingestion** - Ingest one source at a time, updating existing wiki pages and growing the wiki organically, with activity logging (completed 2026-04-08)
 - [ ] **Phase 4: Operational Features** - Query flow, health checks (lint), and wiki maintenance
 
 ## Phase Details
@@ -85,9 +85,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- Activity log module and change detector module with unit tests, diff dependency installation
-- [ ] 03-02-PLAN.md -- Core ingestion pipeline (ingester.ts), ingest.md prompt template, integration tests with mocked LLM
-- [ ] 03-03-PLAN.md -- CLI ingest command, retroactive compile logging, init updates for log.md and ingest prompt
+- [x] 03-01-PLAN.md -- Activity log module and change detector module with unit tests, diff dependency installation
+- [x] 03-02-PLAN.md -- Core ingestion pipeline (ingester.ts), ingest.md prompt template, integration tests with mocked LLM
+- [x] 03-03-PLAN.md -- CLI ingest command, retroactive compile logging, init updates for log.md and ingest prompt
 
 ### Phase 4: Operational Features
 **Goal**: Users can query their knowledge base, audit it for quality (lint), and file valuable query results back into the wiki
@@ -114,5 +114,5 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
 | 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
-| 3. Incremental Ingestion | 1/3 | In Progress | - |
+| 3. Incremental Ingestion | 3/3 | Complete | 2026-04-08 |
 | 4. Operational Features | 0/? | Not started | - |

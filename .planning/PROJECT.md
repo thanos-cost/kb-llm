@@ -12,23 +12,22 @@ Raw sources go in, structured interlinked knowledge comes out — the LLM compil
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Topic-based organization with self-contained raw sources, wiki views, and indexes per topic — Phase 1
+- ✓ Compile pipeline — raw sources to structured wiki pages via configurable prompts — Phase 2
+- ✓ Auto-indexing — master index + per-topic indexes maintained on every compile — Phase 2
+- ✓ Wikilink graph — explicit `[[wikilinks]]` connecting concepts, topics, and raw sources — Phase 2
+- ✓ Frontmatter discipline — every agent file tagged with source, date, raw sources, concepts — Phase 1-2
+- ✓ README.md as the master skill file — system description, conventions, operation routing — Phase 1
+- ✓ Prompt templates — self-contained instruction sets for compile and ingest operations — Phase 2-3
+- ✓ Personal notes — user-written notes in `notes/{topic}/` are protected, visible to LLM during compilation, included in indexes — Phase 2.1
+- ✓ Incremental compilation — `kb ingest` processes single sources into existing wiki with change detection and activity logging — Phase 3
+- ✓ Paragraph-level source citations — every paragraph references exact chapter/section of raw material — Phase 2
 
 ### Active
 
-- [ ] Topic-based organization with self-contained raw sources, wiki views, and indexes per topic
-- [ ] Compile pipeline — raw sources to structured wiki pages via configurable prompts
-- [ ] Auto-indexing — master index + per-topic indexes maintained on every compile
-- [ ] Wikilink graph — explicit `[[wikilinks]]` connecting concepts, topics, and raw sources
 - [ ] Layered query flow — index → wiki → raw drill-down for efficient context usage
 - [ ] Health checks — audit topics for gaps, contradictions, and staleness
 - [ ] Chat-to-wiki updates — chat sessions fold insights back into existing wikis or create new ones
-- [ ] Paragraph-level source citations — every paragraph references exact chapter/section of raw material
-- [ ] Personal notes — user-written notes in `notes/{topic}/` are protected (never modified by LLM), visible to LLM during compilation as read-only context, and included in indexes with clear `source: human` distinction
-- [ ] Frontmatter discipline — every agent file tagged with source, date, raw sources, concepts
-- [ ] README.md as the master skill file — system description, conventions, operation routing
-- [ ] Prompt templates — self-contained instruction sets for compile, query, health-check, and update operations
-- [ ] Incremental compilation — only new/changed raw sources processed on recompile
 
 ### Out of Scope
 
@@ -76,4 +75,4 @@ Raw sources go in, structured interlinked knowledge comes out — the LLM compil
 | README.md as skill file | Single entry point for both Claude Code and Cowork to understand the system | — Pending |
 
 ---
-*Last updated: 2026-04-07 — added personal notes integration to active requirements and context*
+*Last updated: 2026-04-08 after Phase 3*

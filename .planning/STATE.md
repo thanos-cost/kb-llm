@@ -18,19 +18,19 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-04)
+See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Raw sources go in, structured interlinked knowledge comes out -- the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
-**Current focus:** Phase 3: Incremental Ingestion
+**Current focus:** Phase 4: Operational Features
 
 ## Current Position
 
-Phase: 3 of 4 (Incremental Ingestion) -- COMPLETE
-Plan: 3 of 3 in current phase (COMPLETE)
-Status: Phase 3 Complete
-Last activity: 2026-04-08 -- Completed 03-03-PLAN.md
+Phase: 4 of 4 (Operational Features)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-04-08 -- Phase 3 complete, transitioning to Phase 4
 
-Progress: [██████████] 100%
+Progress: [████████████████████] 11/11 plans (100%)
 
 ## Performance Metrics
 
@@ -112,11 +112,11 @@ None yet.
 
 ### Blockers/Concerns
 
-- Obsidian vault path is TBD -- need to determine where the user's vault lives on disk before Phase 1 implementation
-- Compilation prompt design is empirically sensitive -- research recommended during Phase 2 planning
+- Obsidian vault path is TBD -- need to determine where the user's vault lives on disk (deferred, kb/ works as self-contained folder)
+- [Phase 3] Compilation prompt design is empirically sensitive -- ingestion prompt uses preservation-first approach with ===CHANGELOG=== format (validated)
 
 ## Session Continuity
 
-Last session: 2026-04-08T20:40:13.000Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-04-08
+Stopped at: Phase 3 complete, ready to plan Phase 4
 Resume file: None
