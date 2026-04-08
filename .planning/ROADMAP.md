@@ -82,11 +82,12 @@ Plans:
   3. Ingestion creates new wiki pages when the source covers concepts not yet in the wiki and no good connection to existing pages exists
   4. Every ingest, compile, and query operation is appended to `log.md` with a timestamp, operation type, and summary -- giving the LLM temporal context about the wiki's evolution
   5. `kb compile` remains available for bootstrapping a topic from scratch (many sources at once), while `kb ingest` is the primary workflow for ongoing growth
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md -- Activity log module and change detector module with unit tests, diff dependency installation
+- [ ] 03-02-PLAN.md -- Core ingestion pipeline (ingester.ts), ingest.md prompt template, integration tests with mocked LLM
+- [ ] 03-03-PLAN.md -- CLI ingest command, retroactive compile logging, init updates for log.md and ingest prompt
 
 ### Phase 4: Operational Features
 **Goal**: Users can query their knowledge base, audit it for quality (lint), and file valuable query results back into the wiki
@@ -113,5 +114,5 @@ Phases execute in numeric order: 1 -> 2 -> 2.1 -> 3 -> 4
 | 1. Foundation and Safety | 3/3 | Complete    | 2026-04-04 |
 | 2. Core Compilation Pipeline | 3/3 | Complete   | 2026-04-07 |
 | 2.1. Personal Notes Integration | 1/2 | Complete    | 2026-04-08 |
-| 3. Incremental Ingestion | 0/? | Not started | - |
+| 3. Incremental Ingestion | 0/3 | Not started | - |
 | 4. Operational Features | 0/? | Not started | - |
