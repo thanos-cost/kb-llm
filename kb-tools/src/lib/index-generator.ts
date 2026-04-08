@@ -21,6 +21,7 @@ export interface TopicSummary {
   name: string;
   conceptCount: number;
   sourceCount: number;
+  noteCount: number;
   lastCompiled: string;
   indexPath: string;
 }
@@ -58,13 +59,13 @@ export function generateMasterIndex(topics: TopicSummary[]): string {
   lines.push('');
 
   // Table header
-  lines.push('| Topic | Concepts | Sources | Last Compiled |');
-  lines.push('| --- | --- | --- | --- |');
+  lines.push('| Topic | Concepts | Sources | Notes | Last Compiled |');
+  lines.push('| --- | --- | --- | --- | --- |');
 
   // Table rows -- each topic gets a wikilink to its index page
   for (const topic of sorted) {
     const link = `[[${topic.indexPath}|${topic.name}]]`;
-    lines.push(`| ${link} | ${topic.conceptCount} | ${topic.sourceCount} | ${topic.lastCompiled} |`);
+    lines.push(`| ${link} | ${topic.conceptCount} | ${topic.sourceCount} | ${topic.noteCount} | ${topic.lastCompiled} |`);
   }
 
   const body = lines.join('\n');
