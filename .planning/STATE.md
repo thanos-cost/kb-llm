@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 02.1-01-PLAN.md
-last_updated: "2026-04-08T16:17:27.409Z"
-last_activity: 2026-04-08 -- Completed 02.1-01-PLAN.md
+status: completed
+stopped_at: Completed 02.1-02-PLAN.md
+last_updated: "2026-04-08T16:24:09.385Z"
+last_activity: 2026-04-08 -- Completed 02.1-02-PLAN.md
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 8
-  completed_plans: 7
-  percent: 88
+  completed_plans: 8
+  percent: 100
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 ## Current Position
 
 Phase: 2.1 of 4 (Personal Notes Integration)
-Plan: 1 of 2 in current phase
-Status: In Progress
-Last activity: 2026-04-08 -- Completed 02.1-01-PLAN.md
+Plan: 2 of 2 in current phase (COMPLETE)
+Status: Phase Complete
+Last activity: 2026-04-08 -- Completed 02.1-02-PLAN.md
 
-Progress: [█████████░] 88%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Progress: [█████████░] 88%
 | Phase 02 P02 | 5min | 2 tasks | 4 files |
 | Phase 02 P03 | 2min | 2 tasks | 4 files |
 | Phase 02.1 P01 | 3min | 2 tasks | 5 files |
+| Phase 02.1 P02 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,9 @@ Recent decisions affecting current work:
 - [Phase 02.1]: NotesBoundaryError is separate class from RawBoundaryError -- allows distinct catch-and-handle
 - [Phase 02.1]: assertNotNotes uses identical path.resolve() strategy as assertNotRaw -- proven path traversal defense
 - [Phase 02.1]: Notes boundary wired into safeWrite/safeDelete immediately after raw boundary -- single enforcement point
+- [Phase 02.1]: Personal Notes sections appended programmatically by CLI after LLM output -- deterministic, never misses a note
+- [Phase 02.1]: Notes token count added to raw tokens for context budget check -- prevents silent truncation
+- [Phase 02.1]: Note paths added to augmented file set as both full path and bare name -- matches Obsidian wikilink resolution
 
 ### Pending Todos
 
@@ -99,6 +103,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-08T16:17:27.405Z
-Stopped at: Completed 02.1-01-PLAN.md
+Last session: 2026-04-08T16:24:09.382Z
+Stopped at: Completed 02.1-02-PLAN.md
 Resume file: None

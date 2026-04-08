@@ -42,10 +42,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **NOTE-01**: `kb init` creates `notes/` directory in the vault alongside `raw/`, `wiki/`, `index/`, and `prompts/`
 - [x] **NOTE-02**: Personal notes live in `notes/{topic}/` with `source: human` frontmatter -- the system never modifies, moves, or deletes files in `notes/` (same protection boundary as `raw/`)
-- [ ] **NOTE-03**: During compilation, the LLM receives personal notes from `notes/{topic}/` as read-only context -- it can reference and link to them in wiki output, but never modifies the note files
-- [ ] **NOTE-04**: Per-topic indexes include a clearly labeled "Personal Notes" section listing notes alongside wiki articles, so both are discoverable from one place
-- [ ] **NOTE-05**: Master index includes personal note counts per topic alongside wiki article counts
-- [ ] **NOTE-06**: Wiki pages can contain `[[wikilinks]]` to personal notes and personal notes can link to wiki pages -- cross-linking between the two is fully supported and validated
+- [x] **NOTE-03**: During compilation, the LLM receives personal notes from `notes/{topic}/` as read-only context -- it can reference and link to them in wiki output, but never modifies the note files
+- [x] **NOTE-04**: Per-topic indexes include a clearly labeled "Personal Notes" section listing notes alongside wiki articles, so both are discoverable from one place
+- [x] **NOTE-05**: Master index includes personal note counts per topic alongside wiki article counts
+- [x] **NOTE-06**: Wiki pages can contain `[[wikilinks]]` to personal notes and personal notes can link to wiki pages -- cross-linking between the two is fully supported and validated
 - [x] **NOTE-07**: `kb validate` checks personal note frontmatter (`source: human` required) and reports validation errors without modifying the notes
 
 ### Link Integrity
@@ -157,10 +157,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HLTH-05 | Phase 4 | Pending |
 | NOTE-01 | Phase 2.1 | Complete |
 | NOTE-02 | Phase 2.1 | Complete |
-| NOTE-03 | Phase 2.1 | Pending |
-| NOTE-04 | Phase 2.1 | Pending |
-| NOTE-05 | Phase 2.1 | Pending |
-| NOTE-06 | Phase 2.1 | Pending |
+| NOTE-03 | Phase 2.1 | Complete |
+| NOTE-04 | Phase 2.1 | Complete |
+| NOTE-05 | Phase 2.1 | Complete |
+| NOTE-06 | Phase 2.1 | Complete |
 | NOTE-07 | Phase 2.1 | Complete |
 | CITE-01 | Phase 2 | Pending |
 | SAFE-01 | Phase 1 | Complete |
