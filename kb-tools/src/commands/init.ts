@@ -4,7 +4,7 @@
  * Performs these steps in order:
  * 1. Determine vault path (from --vault-path flag or interactive prompt)
  * 2. Validate that the vault path exists on disk
- * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/, notes/)
+ * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/, notes/, reports/)
  * 4. Write the README.md skill file to kb/ root
  * 5. Initialize an empty .compile-state.json
  * 6. Save .kbrc.json config at the project root
@@ -43,6 +43,7 @@ and compiled by an LLM into structured, interlinked wiki pages.
 | \`wiki/\` | Agent | Compiled wiki pages organized by topic |
 | \`index/\` | Agent | Navigation layer -- master index and per-topic indexes |
 | \`prompts/\` | Agent | Prompt templates for compilation, query, and update operations |
+| \`reports/\` | Agent | Lint reports and diagnostic output |
 | \`log.md\` | System | Append-only activity log tracking all operations |
 
 ## Operations
@@ -52,10 +53,9 @@ and compiled by an LLM into structured, interlinked wiki pages.
 | Initialize | \`kb init\` | N/A | Create folder structure and configuration |
 | Compile | \`kb compile <topic>\` | \`prompts/compile.md\` | Raw sources -> structured, referenced wiki pages |
 | Ingest | \`kb ingest <topic> <file>\` | \`prompts/ingest.md\` | Integrate a single new source into an existing topic wiki |
+| Query | \`kb query <topic> "<question>"\` | \`prompts/query.md\` | Ask questions, get synthesized answers citing sources |
+| Lint | \`kb lint <topic>\` | \`prompts/lint.md\` | Audit topic for gaps, staleness, orphans, quality issues |
 | Validate | \`kb validate\` | N/A | Check frontmatter schema across all wiki pages |
-| Update | \`kb update <topic>\` | \`prompts/update.md\` | Fold chat insights into existing/new wiki pages |
-| Query | Via Claude Cowork | \`prompts/query.md\` | Navigate index -> wiki -> raw to answer questions |
-| Health Check | \`kb health <topic>\` | \`prompts/health-check.md\` | Audit topic for gaps and staleness |
 
 ## Frontmatter Convention
 
@@ -236,6 +236,44 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
   }
 
+  // Step 6d: Copy query prompt template to vault
+  const queryPromptDest = path.join(kbRoot, 'prompts', 'query.md');
+  try {
+    await fs.access(queryPromptDest);
+    // Already exists -- don't overwrite user customizations
+  } catch {
+    try {
+      const queryPromptSrc = path.join(__dirname, '..', 'prompts', 'query.md');
+      const queryPromptContent = await fs.readFile(queryPromptSrc, 'utf8');
+      await safeWrite(queryPromptDest, queryPromptContent, vaultPath);
+    } catch {
+      await safeWrite(
+        queryPromptDest,
+        '# Query Knowledge Base\n\nAnswer the user\'s question using the provided knowledge base context.\n\nInclude a ## Sources Consulted section at the end.\n',
+        vaultPath,
+      );
+    }
+  }
+
+  // Step 6e: Copy lint prompt template to vault
+  const lintPromptDest = path.join(kbRoot, 'prompts', 'lint.md');
+  try {
+    await fs.access(lintPromptDest);
+    // Already exists -- don't overwrite user customizations
+  } catch {
+    try {
+      const lintPromptSrc = path.join(__dirname, '..', 'prompts', 'lint.md');
+      const lintPromptContent = await fs.readFile(lintPromptSrc, 'utf8');
+      await safeWrite(lintPromptDest, lintPromptContent, vaultPath);
+    } catch {
+      await safeWrite(
+        lintPromptDest,
+        '# Knowledge Base Health Check\n\nAudit this topic for gaps, contradictions, and quality issues.\n',
+        vaultPath,
+      );
+    }
+  }
+
   // Step 7: Save config
   await saveConfig({ vault_path: vaultPath }, cwd);
 
@@ -249,9 +287,12 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/index/',
       'kb/prompts/',
       'kb/notes/',
+      'kb/reports/',
       'kb/README.md',
       'kb/prompts/compile.md',
       'kb/prompts/ingest.md',
+      'kb/prompts/query.md',
+      'kb/prompts/lint.md',
       'kb/log.md',
       'kb/.compile-state.json',
       '.kbrc.json',
@@ -269,7 +310,9 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
     console.log('');
     console.log('Next steps:');
-    console.log('  1. Add raw source files to kb/raw/');
+    console.log('  1. Add raw source files to kb/raw/{topic}/');
     console.log('  2. Run `kb compile <topic>` to compile wiki pages');
+    console.log('  3. Run `kb query <topic> "your question"` to query the wiki');
+    console.log('  4. Run `kb lint <topic>` to check wiki quality');
   }
 }
