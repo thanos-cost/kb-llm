@@ -16,6 +16,7 @@ import { initCommand } from './commands/init.js';
 import { validateCommand } from './commands/validate.js';
 import { compileCommand } from './commands/compile.js';
 import { convertCommand } from './commands/convert.js';
+import { ingestCommand } from './commands/ingest.js';
 
 const program = new Command();
 
@@ -53,5 +54,15 @@ program
   .option('--model <model>', 'Claude model to use (e.g. opus, "opus[1m]" for 1M context)')
   .option('--force', 'Re-convert even if markdown already exists')
   .action(convertCommand);
+
+program
+  .command('ingest')
+  .description('Ingest a single source into an existing topic wiki')
+  .argument('<topic>', 'Topic name (must have existing wiki pages in wiki/)')
+  .argument('<file>', 'Path to the new source file to ingest')
+  .option('--prompt <name>', 'Prompt template name (default: ingest)')
+  .option('--model <model>', 'Claude model to use (e.g. opus, "opus[1m]" for 1M context)')
+  .option('--json', 'Output results as JSON')
+  .action(ingestCommand);
 
 program.parse();
