@@ -132,6 +132,13 @@ beforeEach(async () => {
     '# Compile Wiki\n\nYou are compiling raw sources into wiki pages.\n',
   );
 
+  // Create personal notes for the topic
+  await fs.mkdir(path.join(kbRoot, 'notes', 'test-topic'), { recursive: true });
+  await fs.writeFile(
+    path.join(kbRoot, 'notes', 'test-topic', 'my-thoughts.md'),
+    '# My Thoughts\n\nI think concept alpha is the most important one because...\n',
+  );
+
   // Create empty compile state
   await fs.writeFile(
     path.join(kbRoot, '.compile-state.json'),
@@ -257,5 +264,63 @@ describe('compileTopic', () => {
     expect(content).toContain('# Connections');
     expect(content).toContain('concept-alpha');
     expect(content).toContain('concept-beta');
+  });
+
+  test('compilation includes personal notes in the LLM prompt', async () => {
+    const { callClaudeRaw } = await import('../src/lib/llm.js');
+    await compileTopic('test-topic', vaultPath);
+    const promptArg = (callClaudeRaw as any).mock.calls[0][0] as string;
+    expect(promptArg).toContain('Personal Notes');
+    expect(promptArg).toContain('my-thoughts.md');
+    expect(promptArg).toContain('concept alpha is the most important');
+  });
+
+  test('topic index includes Personal Notes section with wikilinks', async () => {
+    await compileTopic('test-topic', vaultPath);
+    const indexPath = path.join(kbRoot, 'index', 'test-topic-index.md');
+    const content = await fs.readFile(indexPath, 'utf8');
+    expect(content).toContain('## Personal Notes');
+    expect(content).toContain('[[notes/test-topic/my-thoughts|my-thoughts]]');
+  });
+
+  test('connections.md includes Personal Notes section', async () => {
+    await compileTopic('test-topic', vaultPath);
+    const connectionsPath = path.join(kbRoot, 'wiki', 'test-topic', 'connections.md');
+    const content = await fs.readFile(connectionsPath, 'utf8');
+    expect(content).toContain('## Personal Notes');
+    expect(content).toContain('[[notes/test-topic/my-thoughts|my-thoughts]]');
+  });
+
+  test('master index includes Notes column with count', async () => {
+    await compileTopic('test-topic', vaultPath);
+    const masterPath = path.join(kbRoot, 'index', 'master-index.md');
+    const content = await fs.readFile(masterPath, 'utf8');
+    expect(content).toContain('| Topic | Concepts | Sources | Notes | Last Compiled |');
+    // Should show noteCount=1 (one note file)
+    expect(content).toContain('| 1 |');
+  });
+
+  test('compilation works without notes directory', async () => {
+    // Create a topic with no notes
+    await fs.mkdir(path.join(kbRoot, 'raw', 'no-notes-topic'), { recursive: true });
+    await fs.writeFile(
+      path.join(kbRoot, 'raw', 'no-notes-topic', 'source1.md'),
+      '# Source\n\nContent here.\n',
+    );
+    const result = await compileTopic('no-notes-topic', vaultPath);
+    expect(result.success).toBe(true);
+
+    // Topic index should NOT have Personal Notes section
+    const indexPath = path.join(kbRoot, 'index', 'no-notes-topic-index.md');
+    const content = await fs.readFile(indexPath, 'utf8');
+    expect(content).not.toContain('## Personal Notes');
+  });
+
+  test('notes paths resolve in link validation (no broken link for note wikilinks)', async () => {
+    const result = await compileTopic('test-topic', vaultPath);
+    // If notes paths weren't in the augmented file set, any link to them would be broken
+    // The result should show 0 broken links (our mock doesn't link to notes, but the note
+    // paths should still be in the file set)
+    expect(result.brokenLinks).toBe(0);
   });
 });
