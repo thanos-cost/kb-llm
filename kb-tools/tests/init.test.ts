@@ -48,7 +48,7 @@ describe('kb init integration', () => {
   test('init creates all required directories', async () => {
     await createVaultStructure(vaultPath);
 
-    // Verify each of the 5 required directories exists
+    // Verify each of the 6 required directories exists (including reports/)
     for (const dir of KB_DIRS) {
       const dirPath = path.join(kbRoot, dir);
       const stat = await fs.stat(dirPath);
@@ -301,5 +301,76 @@ describe('kb init integration', () => {
     await expect(
       safeWrite(rawFilePath, 'should not be written', vaultPath),
     ).rejects.toThrow(RawBoundaryError);
+  });
+
+  test('init creates reports/ directory', async () => {
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const reportsDirPath = path.join(kbRoot, 'reports');
+    const stat = await fs.stat(reportsDirPath);
+    expect(stat.isDirectory()).toBe(true);
+  });
+
+  test('init creates query.md prompt template in kb/prompts/', async () => {
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const queryPromptPath = path.join(kbRoot, 'prompts', 'query.md');
+    const content = await fs.readFile(queryPromptPath, 'utf8');
+
+    // Check for key content from the query prompt template
+    expect(content).toContain('Sources Consulted');
+  });
+
+  test('init creates lint.md prompt template in kb/prompts/', async () => {
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const lintPromptPath = path.join(kbRoot, 'prompts', 'lint.md');
+    const content = await fs.readFile(lintPromptPath, 'utf8');
+
+    // Check for key content from the lint prompt template
+    expect(content).toContain('Gap');
+  });
+
+  test('init does not overwrite existing query.md prompt -- idempotency', async () => {
+    // First run creates everything
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    // User customizes the query prompt
+    const queryPromptPath = path.join(kbRoot, 'prompts', 'query.md');
+    const customContent = '# My Custom Query Prompt\n';
+    await fs.writeFile(queryPromptPath, customContent, 'utf8');
+
+    // Second run should NOT overwrite the custom prompt
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const afterContent = await fs.readFile(queryPromptPath, 'utf8');
+    expect(afterContent).toBe(customContent);
+  });
+
+  test('init does not overwrite existing lint.md prompt -- idempotency', async () => {
+    // First run creates everything
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    // User customizes the lint prompt
+    const lintPromptPath = path.join(kbRoot, 'prompts', 'lint.md');
+    const customContent = '# My Custom Lint Prompt\n';
+    await fs.writeFile(lintPromptPath, customContent, 'utf8');
+
+    // Second run should NOT overwrite the custom prompt
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const afterContent = await fs.readFile(lintPromptPath, 'utf8');
+    expect(afterContent).toBe(customContent);
+  });
+
+  test('init README.md documents query, lint, and reports/', async () => {
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    const readmePath = path.join(kbRoot, 'README.md');
+    const content = await fs.readFile(readmePath, 'utf8');
+
+    expect(content).toContain('kb query');
+    expect(content).toContain('kb lint');
+    expect(content).toContain('reports/');
   });
 });
