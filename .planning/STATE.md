@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Phase 2.1 context gathered
-last_updated: "2026-04-08T15:50:20.403Z"
-last_activity: 2026-04-04 -- Completed 02-03-PLAN.md
+status: executing
+stopped_at: Completed 02.1-01-PLAN.md
+last_updated: "2026-04-08T16:17:27.409Z"
+last_activity: 2026-04-08 -- Completed 02.1-01-PLAN.md
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
-  percent: 100
+  total_plans: 8
+  completed_plans: 7
+  percent: 88
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-04)
 
 **Core value:** Raw sources go in, structured interlinked knowledge comes out -- the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
-**Current focus:** Phase 2: Core Compilation Pipeline
+**Current focus:** Phase 2.1: Personal Notes Integration
 
 ## Current Position
 
-Phase: 2 of 4 (Core Compilation Pipeline) -- COMPLETE
-Plan: 3 of 3 in current phase (all complete)
-Status: Phase Complete
-Last activity: 2026-04-04 -- Completed 02-03-PLAN.md
+Phase: 2.1 of 4 (Personal Notes Integration)
+Plan: 1 of 2 in current phase
+Status: In Progress
+Last activity: 2026-04-08 -- Completed 02.1-01-PLAN.md
 
-Progress: [██████████] 100%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
@@ -56,6 +56,7 @@ Progress: [██████████] 100%
 | Phase 02 P01 | 4min | 2 tasks | 9 files |
 | Phase 02 P02 | 5min | 2 tasks | 4 files |
 | Phase 02 P03 | 2min | 2 tasks | 4 files |
+| Phase 02.1 P01 | 3min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,9 @@ Recent decisions affecting current work:
 - [Phase 02]: Compile prompts piped via stdin rather than CLI args -- supports large prompts
 - [Phase 02]: Compile command follows same handler pattern as init/validate -- async function called by Commander
 - [Phase 02]: Init reads prompt template from source tree via import.meta.url with fallback to hardcoded minimal prompt
+- [Phase 02.1]: NotesBoundaryError is separate class from RawBoundaryError -- allows distinct catch-and-handle
+- [Phase 02.1]: assertNotNotes uses identical path.resolve() strategy as assertNotRaw -- proven path traversal defense
+- [Phase 02.1]: Notes boundary wired into safeWrite/safeDelete immediately after raw boundary -- single enforcement point
 
 ### Pending Todos
 
@@ -95,6 +99,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-08T15:50:20.394Z
-Stopped at: Phase 2.1 context gathered
-Resume file: .planning/phases/02.1-personal-notes-integration-inserted/02.1-CONTEXT.md
+Last session: 2026-04-08T16:17:27.405Z
+Stopped at: Completed 02.1-01-PLAN.md
+Resume file: None
