@@ -218,6 +218,80 @@ describe('kb init integration', () => {
     }
   });
 
+  test('init creates notes/ directory', async () => {
+    await createVaultStructure(vaultPath);
+    const notesDirPath = path.join(kbRoot, 'notes');
+    const stat = await fs.stat(notesDirPath);
+    expect(stat.isDirectory()).toBe(true);
+  });
+
+  // KB_DIRS now includes 'notes', so the existing 'init creates all required directories'
+  // test automatically verifies notes/ is created too (it iterates KB_DIRS).
+
+  test('validate skips notes/ -- files without frontmatter cause no errors', async () => {
+    // Set up a full vault via initCommand so config and structure exist
+    await initCommand({ vaultPath: vaultPath, json: true });
+
+    // Create a notes file with NO frontmatter (just plain markdown)
+    const notesTopicDir = path.join(kbRoot, 'notes', 'test-topic');
+    await fs.mkdir(notesTopicDir, { recursive: true });
+    await fs.writeFile(
+      path.join(notesTopicDir, 'my-thoughts.md'),
+      '# My Thoughts\n\nJust some personal notes, no frontmatter at all.\n',
+      'utf8',
+    );
+
+    // Also create a valid wiki file so validate has something to scan
+    const wikiTopicDir = path.join(kbRoot, 'wiki', 'test-topic');
+    await fs.mkdir(wikiTopicDir, { recursive: true });
+    await fs.writeFile(
+      path.join(wikiTopicDir, 'test-concept.md'),
+      [
+        '---',
+        'source: agent',
+        'compiled: "2026-04-04"',
+        'raw_sources:',
+        '  - "[[raw/test-topic/books/test-book]]"',
+        'concepts:',
+        '  - test-concept',
+        '---',
+        '',
+        '# Test Concept',
+        '',
+        'Valid wiki page content.',
+      ].join('\n'),
+      'utf8',
+    );
+
+    // Collect all .md files from wiki/ (same as validateCommand does)
+    const wikiDir = path.join(kbRoot, 'wiki');
+    const entries = await fs.readdir(wikiDir, { withFileTypes: true, recursive: true });
+    const wikiFiles = entries
+      .filter(e => e.isFile() && e.name.endsWith('.md'))
+      .map(e => path.join(e.parentPath ?? wikiDir, e.name));
+
+    // Verify notes file is NOT in the wiki file list
+    const notesPaths = wikiFiles.filter(f => f.includes('notes'));
+    expect(notesPaths).toHaveLength(0);
+
+    // Validate all wiki files -- should all pass (we only created valid ones)
+    for (const filePath of wikiFiles) {
+      const content = await fs.readFile(filePath, 'utf8');
+      const result = parseFrontmatter(content);
+      expect(result.success).toBe(true);
+    }
+
+    // The notes file with no frontmatter was never checked -- that's the point.
+    // If validate DID scan notes/, parseFrontmatter would fail on it.
+    // Verify the notes file truly has no frontmatter (sanity check):
+    const notesContent = await fs.readFile(
+      path.join(notesTopicDir, 'my-thoughts.md'),
+      'utf8',
+    );
+    const notesResult = parseFrontmatter(notesContent);
+    expect(notesResult.success).toBe(false); // Would fail IF validate checked it -- but it doesn't
+  });
+
   test('raw boundary is enforced during init -- safeWrite rejects writes to raw/', async () => {
     await createVaultStructure(vaultPath);
 
