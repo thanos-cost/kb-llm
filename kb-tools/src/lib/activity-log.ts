@@ -19,9 +19,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export interface LogEntry {
-  operation: 'ingest' | 'compile';
+  operation: 'ingest' | 'compile' | 'query' | 'lint';
   topic: string;
   source?: string;    // only for ingest (the file being ingested)
+  question?: string;  // only for query (the question asked)
   summary: string;    // LLM-generated or deterministic summary
 }
 
@@ -37,7 +38,8 @@ export async function appendLogEntry(kbRoot: string, entry: LogEntry): Promise<v
   }
 
   const sourceField = entry.source ? ` | source: ${entry.source}` : '';
-  const line = `- **${timestamp}** | \`${entry.operation}\` | topic: ${entry.topic}${sourceField}\n  ${entry.summary}\n`;
+  const questionField = entry.question ? ` | question: "${entry.question}"` : '';
+  const line = `- **${timestamp}** | \`${entry.operation}\` | topic: ${entry.topic}${sourceField}${questionField}\n  ${entry.summary}\n`;
 
   await fs.appendFile(logPath, line);
 }
