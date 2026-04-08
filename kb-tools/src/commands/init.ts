@@ -43,6 +43,7 @@ and compiled by an LLM into structured, interlinked wiki pages.
 | \`wiki/\` | Agent | Compiled wiki pages organized by topic |
 | \`index/\` | Agent | Navigation layer -- master index and per-topic indexes |
 | \`prompts/\` | Agent | Prompt templates for compilation, query, and update operations |
+| \`log.md\` | System | Append-only activity log tracking all operations |
 
 ## Operations
 
@@ -50,6 +51,7 @@ and compiled by an LLM into structured, interlinked wiki pages.
 |-----------|---------|--------|-------------|
 | Initialize | \`kb init\` | N/A | Create folder structure and configuration |
 | Compile | \`kb compile <topic>\` | \`prompts/compile.md\` | Raw sources -> structured, referenced wiki pages |
+| Ingest | \`kb ingest <topic> <file>\` | \`prompts/ingest.md\` | Integrate a single new source into an existing topic wiki |
 | Validate | \`kb validate\` | N/A | Check frontmatter schema across all wiki pages |
 | Update | \`kb update <topic>\` | \`prompts/update.md\` | Fold chat insights into existing/new wiki pages |
 | Query | Via Claude Cowork | \`prompts/query.md\` | Navigate index -> wiki -> raw to answer questions |
@@ -204,6 +206,36 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   const statePath = path.join(kbRoot, '.compile-state.json');
   await writeState(statePath, EMPTY_STATE);
 
+  // Step 6b: Create activity log (per Phase 3 requirement LOG-01)
+  const logPath = path.join(kbRoot, 'log.md');
+  try {
+    await fs.access(logPath);
+    // log.md already exists -- don't overwrite
+  } catch {
+    await fs.writeFile(logPath, '# Activity Log\n\n');
+  }
+
+  // Step 6c: Copy ingest prompt template to vault (alongside compile template)
+  const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
+  const ingestPromptDest = path.join(kbRoot, 'prompts', 'ingest.md');
+  try {
+    await fs.access(ingestPromptDest);
+    // Already exists -- don't overwrite user customizations
+  } catch {
+    try {
+      const ingestPromptSrc = path.join(__dirname, '..', 'prompts', 'ingest.md');
+      const ingestPromptContent = await fs.readFile(ingestPromptSrc, 'utf8');
+      await safeWrite(ingestPromptDest, ingestPromptContent, vaultPath);
+    } catch {
+      // Fallback: write minimal ingest prompt if source not found
+      await safeWrite(
+        ingestPromptDest,
+        '# Ingest Source\n\nYou are integrating a new source into an existing wiki.\n',
+        vaultPath,
+      );
+    }
+  }
+
   // Step 7: Save config
   await saveConfig({ vault_path: vaultPath }, cwd);
 
@@ -219,6 +251,8 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/notes/',
       'kb/README.md',
       'kb/prompts/compile.md',
+      'kb/prompts/ingest.md',
+      'kb/log.md',
       'kb/.compile-state.json',
       '.kbrc.json',
     ],

@@ -12,6 +12,8 @@
 
 import { loadConfig } from '../lib/config.js';
 import { compileTopic, type CompileOptions } from '../lib/compiler.js';
+import { appendLogEntry } from '../lib/activity-log.js';
+import { resolveKbRoot } from '../lib/vault.js';
 import pc from 'picocolors';
 
 /**
@@ -47,6 +49,14 @@ export async function compileCommand(
 
   try {
     const result = await compileTopic(topic, config.vault_path, compileOptions);
+
+    // Append activity log entry (per CONTEXT.md: ALL operations logged)
+    const kbRoot = resolveKbRoot(config.vault_path);
+    await appendLogEntry(kbRoot, {
+      operation: 'compile',
+      topic,
+      summary: `Compiled ${result.pagesWritten} pages`,
+    });
 
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
