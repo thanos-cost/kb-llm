@@ -2,32 +2,42 @@
 
 ## What This Is
 
-A personal knowledge base system where raw sources (books, articles, notes, papers) are collected by the user and compiled by an LLM into structured, interlinked markdown wikis. The system lives inside an existing Obsidian vault as a self-contained folder. The user reads and browses in Obsidian; the LLM builds, maintains, and queries the knowledge. Inspired by Andrej Karpathy's "LLM Knowledge Bases" post (April 2026).
+A personal knowledge base CLI (`kb`) where raw sources (books, articles, notes, papers) are compiled by an LLM into structured, interlinked markdown wikis inside an Obsidian vault. Six commands — `init`, `compile`, `ingest`, `query`, `lint`, `validate` — cover the full lifecycle from vault creation through ongoing knowledge maintenance. Built with TypeScript, Zod schemas, and Claude as the LLM engine.
 
 ## Core Value
 
 Raw sources go in, structured interlinked knowledge comes out — the LLM compiles, indexes, and navigates a compression pyramid so the user can learn and query their accumulated knowledge efficiently.
 
+## Current State
+
+**Shipped:** v1.0 (2026-04-08)
+**Codebase:** 4,229 LOC TypeScript source | 2,756 LOC tests | 138 tests (vitest)
+**CLI commands:** `kb init`, `kb compile`, `kb ingest`, `kb query`, `kb lint`, `kb validate`
+
 ## Requirements
 
 ### Validated
 
-- ✓ Topic-based organization with self-contained raw sources, wiki views, and indexes per topic — Phase 1
-- ✓ Compile pipeline — raw sources to structured wiki pages via configurable prompts — Phase 2
-- ✓ Auto-indexing — master index + per-topic indexes maintained on every compile — Phase 2
-- ✓ Wikilink graph — explicit `[[wikilinks]]` connecting concepts, topics, and raw sources — Phase 2
-- ✓ Frontmatter discipline — every agent file tagged with source, date, raw sources, concepts — Phase 1-2
-- ✓ README.md as the master skill file — system description, conventions, operation routing — Phase 1
-- ✓ Prompt templates — self-contained instruction sets for compile and ingest operations — Phase 2-3
-- ✓ Personal notes — user-written notes in `notes/{topic}/` are protected, visible to LLM during compilation, included in indexes — Phase 2.1
-- ✓ Incremental compilation — `kb ingest` processes single sources into existing wiki with change detection and activity logging — Phase 3
-- ✓ Paragraph-level source citations — every paragraph references exact chapter/section of raw material — Phase 2
+- ✓ Topic-based organization with self-contained raw sources, wiki views, and indexes per topic — v1.0
+- ✓ Compile pipeline — raw sources to structured wiki pages via configurable prompts — v1.0
+- ✓ Auto-indexing — master index + per-topic indexes maintained on every compile — v1.0
+- ✓ Wikilink graph — explicit `[[wikilinks]]` connecting concepts, topics, and raw sources — v1.0
+- ✓ Frontmatter discipline — every agent file tagged with source, date, raw sources, concepts — v1.0
+- ✓ README.md as the master skill file — system description, conventions, operation routing — v1.0
+- ✓ Prompt templates — self-contained instruction sets for compile, ingest, query, and lint operations — v1.0
+- ✓ Personal notes — user-written notes in `notes/{topic}/` are protected, visible to LLM during compilation, included in indexes — v1.0
+- ✓ Incremental ingestion — `kb ingest` processes single sources into existing wiki with change detection and activity logging — v1.0
+- ✓ Layered query flow — index → wiki → raw drill-down for efficient context usage — v1.0
+- ✓ Health checks — audit topics for gaps, contradictions, staleness, and orphan pages — v1.0
+- ✓ Query result filing — `kb query --save` folds insights back into the wiki as referenceable sources — v1.0
 
 ### Active
 
-- [ ] Layered query flow — index → wiki → raw drill-down for efficient context usage
-- [ ] Health checks — audit topics for gaps, contradictions, and staleness
-- [ ] Chat-to-wiki updates — chat sessions fold insights back into existing wikis or create new ones
+(None — next milestone requirements TBD)
+
+### Deferred
+
+- CITE-01: Paragraph-level citation enforcement — prompts instruct LLM to cite sources, but no post-LLM validation exists. Could be addressed as a lint rule or post-compile validation step.
 
 ### Out of Scope
 
@@ -39,7 +49,6 @@ Raw sources go in, structured interlinked knowledge comes out — the LLM compil
 - Web search enrichment during health checks — post-v1 extension
 - Marp slide generation — post-v1 extension
 - Dataview/Bases dynamic views — post-v1 extension
-- Custom compile prompts beyond the default — post-v1 (though the architecture supports adding them)
 
 ## Context
 
@@ -50,8 +59,7 @@ Raw sources go in, structured interlinked knowledge comes out — the LLM compil
 - The wiki is the agent's domain — the user reads but never edits compiled output
 - The compression pyramid has three layers: Indexes (~1% of content), Wikis (~10-15%), Raw Sources (100%)
 - Links serve dual purpose: human navigation in Obsidian and LLM retrieval pointers
-- Size management: small topics (<50 sources) read directly, medium (50-150) use indexes, large (150+) split into sub-topics
-- Context window ceiling around ~400k words per topic; beyond that, split into sub-topics
+- Tech stack: TypeScript, Node.js, Zod v4, Commander.js, vitest, gray-matter, diff, write-file-atomic
 
 ## Constraints
 
@@ -60,19 +68,20 @@ Raw sources go in, structured interlinked knowledge comes out — the LLM compil
 - **Frontmatter**: Every agent-written file must include frontmatter with `source: agent`, view type, compiled date, raw sources, and concepts
 - **Link format**: Must use Obsidian `[[wikilinks]]` syntax for all cross-references
 - **Token cost**: Full recompilation of large topics is expensive — incremental updates by default
-- **Obsidian vault location**: TBD — need to determine where the user's vault lives on disk
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Plain markdown over database | No vendor lock-in, works everywhere, version-controllable with git | — Pending |
-| Compression pyramid over flat wiki | Enables efficient LLM querying without context stuffing | — Pending |
-| Single unified wiki view | One prompt per topic, focused on learning and consolidation | — Pending |
-| Chat-to-wiki updates | Chat insights fold back into wikis instead of separate reports | — Pending |
-| Wikilinks over vector search | Auditable retrieval, explicit connections, no infrastructure needed | — Pending |
-| Obsidian as browser, Claude as engine | Leverages Obsidian's graph view and navigation without building UI | — Pending |
-| README.md as skill file | Single entry point for both Claude Code and Cowork to understand the system | — Pending |
+| Plain markdown over database | No vendor lock-in, works everywhere, version-controllable with git | ✓ Good — zero infrastructure, git-friendly |
+| Compression pyramid over flat wiki | Enables efficient LLM querying without context stuffing | ✓ Good — query pipeline uses 150K budget gate |
+| Single unified wiki view | One prompt per topic, focused on learning and consolidation | ✓ Good — simple mental model |
+| Wikilinks over vector search | Auditable retrieval, explicit connections, no infrastructure needed | ✓ Good — link graph powers orphan detection |
+| Obsidian as browser, Claude as engine | Leverages Obsidian's graph view and navigation without building UI | ✓ Good — clear separation of concerns |
+| README.md as skill file | Single entry point for both Claude Code and Cowork to understand the system | ✓ Good — agents self-orient from README |
+| Preservation-first ingestion | Existing wiki pages placed first in prompt to anchor LLM on not destroying content | ✓ Good — prevents regression during incremental updates |
+| Deterministic + LLM hybrid lint | Staleness/orphans computed deterministically; gaps/contradictions delegated to LLM | ✓ Good — reliable metrics + semantic insight |
+| `fileQueryResult` bypasses safeWrite | Reports belong in raw/ but safeWrite blocks raw/ writes; intentional bypass documented | ⚠️ Revisit — consider reports/ as separate safe directory |
 
 ---
-*Last updated: 2026-04-08 after Phase 3*
+*Last updated: 2026-04-08 after v1.0 milestone*
