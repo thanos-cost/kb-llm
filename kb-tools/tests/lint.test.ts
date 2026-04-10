@@ -48,7 +48,7 @@ vi.mock('../src/lib/llm.js', () => {
 
 ## Schema Review
 
-- README.md convention for citations is followed consistently
+- CLAUDE.md convention for citations is followed consistently
 - Prompt templates could benefit from explicit instructions about cross-referencing between concepts
 - Consider adding a "Prerequisites" section convention to wiki pages`),
   };
@@ -142,9 +142,9 @@ beforeEach(async () => {
     '# Lint Prompt\n\nAudit this topic for quality.\n',
   );
 
-  // Write README.md for schema review context
+  // Write CLAUDE.md for schema review context
   await fs.writeFile(
-    path.join(kbRoot, 'README.md'),
+    path.join(kbRoot, 'CLAUDE.md'),
     '# Knowledge Base\n\nConventions and rules.\n',
   );
 

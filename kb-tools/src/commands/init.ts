@@ -5,12 +5,12 @@
  * 1. Determine vault path (from --vault-path flag or interactive prompt)
  * 2. Validate that the vault path exists on disk
  * 3. Create the kb/ folder structure (raw/, wiki/, index/, prompts/, notes/, reports/)
- * 4. Write the README.md skill file to kb/ root
+ * 4. Write the CLAUDE.md skill file to kb/ root
  * 5. Initialize an empty .compile-state.json
  * 6. Save .kbrc.json config at the project root
  *
  * The command is idempotent -- running it twice is safe. createVaultStructure
- * uses recursive mkdir (no-op if dirs exist), safeWrite overwrites the README,
+ * uses recursive mkdir (no-op if dirs exist), safeWrite overwrites CLAUDE.md,
  * and writeState overwrites the compile state.
  */
 
@@ -25,7 +25,7 @@ import { saveConfig, configExists, loadConfig } from '../lib/config.js';
 import { EMPTY_STATE } from '../types/index.js';
 
 /**
- * The README content serves as the "skill file" -- the master document that
+ * The CLAUDE.md content serves as the "skill file" -- the master document that
  * tells any agent (Claude Code, Claude Cowork) how the knowledge base works,
  * what operations are available, and what rules must be followed.
  */
@@ -172,9 +172,9 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   // Step 4: Create folder structure (raw/, wiki/, index/, prompts/, notes/)
   await createVaultStructure(vaultPath);
 
-  // Step 5: Write README.md skill file to kb/ root
+  // Step 5: Write CLAUDE.md skill file to kb/ root
   const kbRoot = resolveKbRoot(vaultPath);
-  const readmePath = path.join(kbRoot, 'README.md');
+  const readmePath = path.join(kbRoot, 'CLAUDE.md');
   await safeWrite(readmePath, README_CONTENT, vaultPath);
 
   // Step 5b: Copy compile.md prompt template to vault
@@ -288,7 +288,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/prompts/',
       'kb/notes/',
       'kb/reports/',
-      'kb/README.md',
+      'kb/CLAUDE.md',
       'kb/prompts/compile.md',
       'kb/prompts/ingest.md',
       'kb/prompts/query.md',

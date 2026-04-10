@@ -2,7 +2,7 @@
  * Integration tests for the kb init and validate flows.
  *
  * These tests exercise the complete Phase 1 foundation end-to-end:
- * - Init creates the full folder structure, README, compile state, and config
+ * - Init creates the full folder structure, CLAUDE.md, compile state, and config
  * - Init is idempotent (running twice is safe)
  * - Validate catches valid and invalid frontmatter
  * - Raw boundary protection is enforced during file writes
@@ -56,15 +56,15 @@ describe('kb init integration', () => {
     }
   });
 
-  test('init creates README.md at kb/ root', async () => {
+  test('init creates CLAUDE.md at kb/ root', async () => {
     await createVaultStructure(vaultPath);
 
-    // Write the README via safeWrite (same path as the init command)
-    const readmePath = path.join(kbRoot, 'README.md');
+    // Write the CLAUDE.md via safeWrite (same path as the init command)
+    const readmePath = path.join(kbRoot, 'CLAUDE.md');
     const readmeContent = '# Knowledge Base System\n\nNEVER modify, move, or delete files in `raw/`\n\nraw/\nsource: agent\nCompression Pyramid\n';
     await safeWrite(readmePath, readmeContent, vaultPath);
 
-    // Verify the README exists and contains key content
+    // Verify CLAUDE.md exists and contains key content
     const content = await fs.readFile(readmePath, 'utf8');
     expect(content).toContain('# Knowledge Base System');
     expect(content).toContain('NEVER modify');
@@ -363,10 +363,10 @@ describe('kb init integration', () => {
     expect(afterContent).toBe(customContent);
   });
 
-  test('init README.md documents query, lint, and reports/', async () => {
+  test('init CLAUDE.md documents query, lint, and reports/', async () => {
     await initCommand({ vaultPath: vaultPath, json: true });
 
-    const readmePath = path.join(kbRoot, 'README.md');
+    const readmePath = path.join(kbRoot, 'CLAUDE.md');
     const content = await fs.readFile(readmePath, 'utf8');
 
     expect(content).toContain('kb query');

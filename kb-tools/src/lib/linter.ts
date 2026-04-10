@@ -214,11 +214,11 @@ export async function lintTopic(
   // --- Stage 6: Read personal notes ---
   const notes = await readTopicNotes(kbRoot, topic);
 
-  // --- Stage 7: Read README.md and prompt templates for schema review ---
+  // --- Stage 7: Read CLAUDE.md and prompt templates for schema review ---
   let readmeContent = '';
   try {
-    readmeContent = await fs.readFile(path.join(kbRoot, 'README.md'), 'utf8');
-  } catch { /* no README -- skip */ }
+    readmeContent = await fs.readFile(path.join(kbRoot, 'CLAUDE.md'), 'utf8');
+  } catch { /* no CLAUDE.md -- skip */ }
 
   let compilePromptContent = '';
   let ingestPromptContent = '';
@@ -293,7 +293,7 @@ export async function lintTopic(
 
   // README and prompt templates for schema review
   if (readmeContent) {
-    fullPrompt += '\n## README.md\n\n' + readmeContent + '\n';
+    fullPrompt += '\n## CLAUDE.md\n\n' + readmeContent + '\n';
   }
   if (compilePromptContent) {
     fullPrompt += '\n## Compile Prompt Template\n\n' + compilePromptContent + '\n';
