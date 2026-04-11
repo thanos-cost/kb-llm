@@ -123,7 +123,7 @@ If not installed, see the [Claude Code docs](https://docs.anthropic.com/en/docs/
 git clone https://github.com/thanos-cost/kb-llm.git
 cd kb-llm/kb-tools
 npm install
-npm link   # Makes the "kb" command available globally
+sudo npm link --force   # Makes the "kb" command available globally (sudo needed on macOS)
 
 # Initialize inside your Obsidian vault
 kb init --vault-path /path/to/your/obsidian/vault
