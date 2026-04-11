@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 export const ConfigSchema = z.object({
   vault_path: z.string().min(1, 'Vault path cannot be empty'),
+  model: z.string().optional(),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

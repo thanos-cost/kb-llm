@@ -31,10 +31,21 @@ let tmpDir: string;
 let vaultPath: string;
 let kbRoot: string;
 
+// Preserve the real .kbrc.json so initCommand tests don't clobber it
+const realConfigPath = path.join(process.cwd(), CONFIG_FILENAME);
+let savedConfig: string | null = null;
+
 beforeEach(async () => {
   tmpDir = path.join(os.tmpdir(), `kb-init-test-${crypto.randomUUID()}`);
   vaultPath = tmpDir;
   kbRoot = resolveKbRoot(vaultPath);
+
+  // Back up real config before tests that call initCommand
+  try {
+    savedConfig = await fs.readFile(realConfigPath, 'utf8');
+  } catch {
+    savedConfig = null;
+  }
 
   // Create the temp directory (simulating an existing Obsidian vault)
   await fs.mkdir(tmpDir, { recursive: true });
@@ -42,6 +53,11 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await fs.rm(tmpDir, { recursive: true, force: true });
+
+  // Restore real config if it was backed up
+  if (savedConfig !== null) {
+    await fs.writeFile(realConfigPath, savedConfig, 'utf8');
+  }
 });
 
 describe('kb init integration', () => {

@@ -13,6 +13,7 @@
 const TOKENS_PER_WORD = 1.3;
 const DEFAULT_MODEL_LIMIT = 100_000;
 const HIGH_CONTEXT_MODEL_LIMIT = 300_000;
+const ONE_MILLION_CONTEXT_LIMIT = 800_000;
 
 /**
  * Estimate the number of tokens in a text string.
@@ -33,17 +34,27 @@ export function estimateTokens(text: string): number {
 /**
  * Check if a token count exceeds known context limits and return a warning if so.
  *
- * Two thresholds are checked:
- * - 300K: exceeds the practical limit for 1M context models
- * - 100K: approaches the limit for default-context models (128K)
+ * Thresholds depend on the model being used:
+ * - 1M context models (e.g. claude-opus-4-6[1m]): warn at 800K
+ * - High-context models (300K+): warn at 300K
+ * - Default models (128K): warn at 100K
  *
- * Returns null if under both thresholds (no warning needed).
+ * Returns null if under the applicable threshold (no warning needed).
  *
  * @param totalTokens - The total estimated token count
+ * @param model - Optional model identifier to determine context limit
  * @returns Warning string, or null if within limits
  */
-export function checkContextLimits(totalTokens: number): string | null {
+export function checkContextLimits(totalTokens: number, model?: string): string | null {
   const approxK = Math.round(totalTokens / 1000);
+  const is1MModel = model?.includes('[1m]');
+
+  if (is1MModel) {
+    if (totalTokens > ONE_MILLION_CONTEXT_LIMIT) {
+      return `~${approxK}K tokens approaches 800K practical limit for 1M context model. Consider splitting into sub-topics.`;
+    }
+    return null;
+  }
 
   if (totalTokens > HIGH_CONTEXT_MODEL_LIMIT) {
     return `~${approxK}K tokens exceeds 300K limit for 1M context models. Consider splitting into sub-topics.`;

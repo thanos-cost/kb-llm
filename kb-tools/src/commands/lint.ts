@@ -37,7 +37,7 @@ export async function lintCommand(
   // 2. Build options
   const lintOptions: LintOptions = {};
   if (options.prompt) lintOptions.promptName = options.prompt;
-  if (options.model) lintOptions.model = options.model;
+  if (options.model || config.model) lintOptions.model = options.model ?? config.model;
 
   try {
     const result = await lintTopic(topic, config.vault_path, lintOptions);

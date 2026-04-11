@@ -4,3 +4,6 @@ dist/
 .env
 .env.*
 .DS_Store
+
+# User-specific config (contains local vault path and model preferences)
+.kbrc.json

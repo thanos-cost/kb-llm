@@ -39,7 +39,7 @@ export async function queryCommand(
   // 2. Build options
   const queryOptions: QueryOptions = {};
   if (options.prompt) queryOptions.promptName = options.prompt;
-  if (options.model) queryOptions.model = options.model;
+  if (options.model || config.model) queryOptions.model = options.model ?? config.model;
 
   try {
     const result = await queryTopic(topic, question, config.vault_path, queryOptions);

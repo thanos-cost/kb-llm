@@ -43,8 +43,8 @@ export async function compileCommand(
   if (options.prompt) {
     compileOptions.promptName = options.prompt;
   }
-  if (options.model) {
-    compileOptions.model = options.model;
+  if (options.model || config.model) {
+    compileOptions.model = options.model ?? config.model;
   }
 
   try {

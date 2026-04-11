@@ -22,14 +22,32 @@ import { ConfigSchema, type Config } from '../types/index.js';
 export const CONFIG_FILENAME = '.kbrc.json';
 
 /**
+ * Walk upward from startDir looking for .kbrc.json, similar to how git
+ * finds .git/ regardless of which subdirectory you're in.
+ */
+async function findConfigDir(startDir: string): Promise<string | null> {
+  let dir = path.resolve(startDir);
+  const { root } = path.parse(dir);
+  while (true) {
+    try {
+      await fs.access(path.join(dir, CONFIG_FILENAME));
+      return dir;
+    } catch {
+      if (dir === root) return null;
+      dir = path.dirname(dir);
+    }
+  }
+}
+
+/**
  * Load and validate the config file.
  *
- * @param projectRoot - Directory containing the config file (defaults to cwd)
+ * @param projectRoot - Directory containing the config file (defaults to walking upward from cwd)
  * @returns The validated Config object
  * @throws User-friendly error if config file is missing, invalid JSON, or fails schema validation
  */
 export async function loadConfig(projectRoot?: string): Promise<Config> {
-  const root = projectRoot ?? process.cwd();
+  const root = projectRoot ?? await findConfigDir(process.cwd()) ?? process.cwd();
   const configPath = path.join(root, CONFIG_FILENAME);
 
   let raw: string;
@@ -80,7 +98,7 @@ export async function saveConfig(config: Config, projectRoot?: string): Promise<
  * @returns true if the config file exists
  */
 export async function configExists(projectRoot?: string): Promise<boolean> {
-  const root = projectRoot ?? process.cwd();
+  const root = projectRoot ?? await findConfigDir(process.cwd()) ?? process.cwd();
   const configPath = path.join(root, CONFIG_FILENAME);
 
   try {

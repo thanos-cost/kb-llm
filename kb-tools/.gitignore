@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.tsbuildinfo
+
+# User-specific config (contains local vault path and model preferences)
+.kbrc.json

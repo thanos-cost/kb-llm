@@ -30,7 +30,6 @@ import { estimateTokens, checkContextLimits, formatTokenSummary } from './token-
 import { safeWrite, safeDelete } from './safety.js';
 import { stringifyFrontmatter, parseFrontmatter } from './frontmatter.js';
 import { readState, writeState } from './state.js';
-import { convertPdfsInDir } from './pdf-converter.js';
 import { type Frontmatter } from '../types/index.js';
 
 /**
@@ -154,14 +153,6 @@ export async function compileTopic(
     throw new Error(`Topic not found: no raw sources at raw/${topic}/`);
   }
 
-  // --- Stage 1b: Auto-convert PDFs to structured markdown ---
-  // This enables #heading anchor links for paragraph-level citations.
-  // Skips PDFs that already have a .md counterpart (idempotent).
-  const convertResult = await convertPdfsInDir(rawDir, { model: options?.model });
-  if (convertResult.converted > 0) {
-    console.log(`Converted ${convertResult.converted} PDFs to markdown`);
-  }
-
   const allEntries = await fs.readdir(rawDir, { recursive: true });
   const allFiles = allEntries.filter(
     (entry) =>
@@ -223,7 +214,7 @@ export async function compileTopic(
   const notesContent = notes.map(n => n.content).join('\n\n');
   const notesTokens = estimateTokens(notesContent);
   const totalInputTokens = rawTokens + notesTokens;
-  const contextWarning = checkContextLimits(totalInputTokens);
+  const contextWarning = checkContextLimits(totalInputTokens, options?.model);
   if (contextWarning) {
     console.log(pc.yellow(contextWarning));
   }
@@ -278,13 +269,23 @@ export async function compileTopic(
     for (const source of batch) {
       fullPrompt += `### File: ${source.relativePath}\n\n${source.content}\n\n`;
     }
-    // Inject personal notes as extra context (if any exist)
+    // Inject personal notes — these are the user's own reflections and must
+    // be woven into wiki pages alongside source material, not ignored.
     if (notes.length > 0) {
-      fullPrompt += '## Personal Notes (Read-Only Context)\n\n';
-      fullPrompt += 'The user has written personal notes about this topic. ';
-      fullPrompt += 'Treat them as first-class source material. ';
-      fullPrompt += 'Use (personal note) citation marker when referencing them. ';
-      fullPrompt += 'Only link to a note when it directly contributed content.\n\n';
+      fullPrompt += '## Personal Notes\n\n';
+      fullPrompt += 'IMPORTANT: These are the user\'s own words — personal reflections, journal entries, ';
+      fullPrompt += 'ideas, scattered thoughts, questions, dreams, observations, emotional responses, ';
+      fullPrompt += 'life experiences, or anything else they chose to write down. ';
+      fullPrompt += 'They are EQUAL in importance to the raw source material above.\n\n';
+      fullPrompt += 'You MUST weave these into wiki pages through clear, thoughtful narrative. ';
+      fullPrompt += 'Do not just list or summarize the notes — build bridges between the user\'s lived experience ';
+      fullPrompt += 'and the source material. Show HOW a personal reflection connects to a concept, ';
+      fullPrompt += 'WHY a particular experience is an example of a theoretical idea, ';
+      fullPrompt += 'and WHAT the source material reveals about patterns in the user\'s notes. ';
+      fullPrompt += 'When the user asks a question in their notes, answer it using the source material. ';
+      fullPrompt += 'When the user describes an experience, map it to the relevant framework or concept.\n\n';
+      fullPrompt += 'Cite notes as: (personal note, [[notes/topic/filename|Display Name]]). ';
+      fullPrompt += 'The connections page MUST include a section mapping personal reflections to source concepts.\n\n';
       for (const note of notes) {
         fullPrompt += `### Note: ${note.relativePath}\n\n${note.content}\n\n`;
       }

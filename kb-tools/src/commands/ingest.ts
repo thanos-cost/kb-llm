@@ -42,7 +42,7 @@ export async function ingestCommand(
   // 2. Build options
   const ingestOptions: IngestOptions = {};
   if (options.prompt) ingestOptions.promptName = options.prompt;
-  if (options.model) ingestOptions.model = options.model;
+  if (options.model || config.model) ingestOptions.model = options.model ?? config.model;
 
   try {
     const result = await ingestTopic(topic, file, config.vault_path, ingestOptions);

@@ -158,7 +158,7 @@ export async function ingestTopic(
   const rawTokens = estimateTokens(existingContent) + estimateTokens(sourceContent);
   const notesTokens = estimateTokens(notesContent);
   const totalInputTokens = rawTokens + notesTokens;
-  const contextWarning = checkContextLimits(totalInputTokens);
+  const contextWarning = checkContextLimits(totalInputTokens, options?.model);
   if (contextWarning) {
     console.log(pc.yellow(contextWarning));
   }
