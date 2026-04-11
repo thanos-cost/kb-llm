@@ -4,7 +4,7 @@ A CLI that turns your raw reading material — books, articles, PDFs, personal n
 
 Built for [Obsidian](https://obsidian.md) vaults. Powered by [Claude Code](https://claude.ai/claude-code).
 
-Inspired by Andrej Karpathy's ["LLM Knowledge Bases"](https://karpathy.ai/) post (April 2026).
+Inspired by Andrej Karpathy's ["LLM Knowledge Bases"](https://x.com/karpathy/status/2039805659525644595?s=20) post (April 2026).
 
 ```
          Index       (~1% of content)   What exists, navigation
