@@ -64,6 +64,7 @@ your-obsidian-vault/
     ├── prompts/               # Customizable prompt templates
     │   ├── compile.md
     │   ├── ingest.md
+    │   ├── consolidate.md
     │   ├── query.md
     │   └── lint.md
     ├── reports/               # Lint reports
@@ -221,7 +222,17 @@ capture
 
 Claude reviews the conversation, identifies insights worth preserving, updates existing wiki pages, creates new ones for uncovered concepts, and refreshes the topic index. Your exploration becomes part of the knowledge base.
 
-### 8. Find Gaps
+### 8. Consolidate Overlapping Pages
+
+Over time, the LLM may create separate wiki pages for closely related concepts. When you notice overlap, merge them:
+
+```bash
+kb consolidate stoicism stoic-ethics virtue-ethics-stoic --name stoic-ethics
+```
+
+The merged page preserves all unique content from both sources. Links across your entire vault are updated automatically.
+
+### 9. Find Gaps
 
 ```bash
 kb lint stoicism
@@ -305,6 +316,24 @@ kb lint <topic> [--model <model>] [--prompt <name>] [--json]
 
 Runs deterministic checks (staleness, broken links, orphans) plus LLM semantic analysis (gaps, contradictions, suggestions). Saves the report to `kb/reports/<topic>-lint.md`.
 
+### `kb consolidate <topic> <pages...>`
+
+Merge multiple wiki pages into a single comprehensive page.
+
+```
+kb consolidate <topic> <pages...> [--name <name>] [--model <model>] [--prompt <name>] [--json]
+```
+
+When the LLM has created separate wiki pages for closely related concepts (e.g., "ego", "ego-and-consciousness", "free-will-and-the-ego"), consolidate merges them into one. All unique content is preserved — only truly redundant passages are deduplicated. Wikilinks across the entire vault are rewritten so nothing breaks.
+
+```bash
+# Merge into first page name (ego.md)
+kb consolidate personal-development-jung ego ego-and-consciousness free-will-and-the-ego
+
+# Merge with a custom name
+kb consolidate personal-development-jung ego ego-and-consciousness --name ego-comprehensive
+```
+
 ### `kb convert <topic>`
 
 Convert PDFs in a topic to structured markdown.
@@ -363,6 +392,7 @@ The prompt templates in `kb/prompts/` are plain markdown files that control how 
 |--------|----------|
 | `compile.md` | How raw sources are synthesized into wiki pages. Defines citation format, content guidelines, page structure, linking rules. |
 | `ingest.md` | How a new source is integrated into an existing wiki. Emphasizes preservation of existing content. |
+| `consolidate.md` | How multiple wiki pages are merged into one. Defines content preservation rules and deduplication. |
 | `query.md` | How questions are answered. Defines the compression pyramid navigation strategy. |
 | `lint.md` | What the quality audit looks for. Defines gap analysis, contradiction detection, and suggestions. |
 
