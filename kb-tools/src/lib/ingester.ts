@@ -235,6 +235,8 @@ export async function ingestTopic(
   console.log('Validating links...');
 
   const augmentedFiles = new Set(vaultFiles);
+
+  // Add pages from LLM output with all resolution forms
   for (const page of output.pages) {
     augmentedFiles.add(`${topic}/wiki/${page.filename}`);
     augmentedFiles.add(`wiki/${page.filename}`);
@@ -244,9 +246,32 @@ export async function ingestTopic(
   augmentedFiles.add('wiki/connections');
   augmentedFiles.add('connections');
 
-  // Add raw source paths for link validation
-  augmentedFiles.add(sourceRelativePath.replace(/\.md$/, ''));
-  augmentedFiles.add(sourceRelativePath);
+  // Add ALL existing wiki pages on disk (not just the ones the LLM returned).
+  // The LLM may reference pages it didn't modify using bare wikilinks like
+  // [[king-archetype]], but the vault scan only stores full relative paths
+  // like "personal-development-jung/wiki/king-archetype". Adding bare names
+  // here bridges that gap.
+  if (wikiDirExists) {
+    const diskPages = await fs.readdir(wikiDir);
+    for (const file of diskPages) {
+      if (!file.endsWith('.md')) continue;
+      const name = file.replace(/\.md$/, '');
+      augmentedFiles.add(name);
+      augmentedFiles.add(`wiki/${name}`);
+    }
+  }
+
+  // Add ALL raw source files with topic-relative paths.
+  // The LLM generates citations like [[raw/filename.pdf|...]] but the vault
+  // scan stores them as "topic/raw/filename" — add the shorter form too.
+  if (rawDirExists) {
+    const rawFiles = await fs.readdir(rawDir, { recursive: true });
+    for (const file of rawFiles) {
+      const f = file as string;
+      augmentedFiles.add(`raw/${f}`);
+      augmentedFiles.add(`raw/${f.replace(/\.[^.]+$/, '')}`);
+    }
+  }
 
   const allContent = [
     ...output.pages.map(p => p.content),
