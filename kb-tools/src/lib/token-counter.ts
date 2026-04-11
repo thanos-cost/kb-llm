@@ -47,21 +47,30 @@ export function estimateTokens(text: string): number {
  */
 export function checkContextLimits(totalTokens: number, model?: string): string | null {
   const approxK = Math.round(totalTokens / 1000);
-  const is1MModel = model?.includes('[1m]');
+
+  // Determine which context tier this model falls into.
+  // Any model string containing "1m" or "1M" (e.g. "opus[1m]", "claude-opus-4-6[1m]")
+  // gets the 1M tier. If a model is specified at all, assume at least high-context.
+  // Only fall back to the conservative default limit when no model is configured.
+  const is1MModel = model ? /1m/i.test(model) : false;
+  const hasModelConfigured = !!model;
 
   if (is1MModel) {
     if (totalTokens > ONE_MILLION_CONTEXT_LIMIT) {
-      return `~${approxK}K tokens approaches 800K practical limit for 1M context model. Consider splitting into sub-topics.`;
+      return `~${approxK}K tokens approaches the practical limit for 1M context. Consider splitting into sub-topics.`;
     }
     return null;
   }
 
-  if (totalTokens > HIGH_CONTEXT_MODEL_LIMIT) {
-    return `~${approxK}K tokens exceeds 300K limit for 1M context models. Consider splitting into sub-topics.`;
+  if (hasModelConfigured) {
+    if (totalTokens > HIGH_CONTEXT_MODEL_LIMIT) {
+      return `~${approxK}K tokens approaches the context limit. Consider using a 1M context model or splitting into sub-topics.`;
+    }
+    return null;
   }
 
   if (totalTokens > DEFAULT_MODEL_LIMIT) {
-    return `~${approxK}K tokens approaches 100K limit for default model. Consider using a higher-context model.`;
+    return `~${approxK}K tokens approaches the context limit. Consider setting a model in .kbrc.json or using --model.`;
   }
 
   return null;

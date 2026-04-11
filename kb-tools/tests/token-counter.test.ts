@@ -38,16 +38,32 @@ describe('checkContextLimits', () => {
     expect(result).toBeNull();
   });
 
-  it('returns warning containing "100K" when approaching default model limit (120K tokens)', () => {
+  it('returns warning when approaching default limit with no model configured (120K tokens)', () => {
     const result = checkContextLimits(120000);
     expect(result).not.toBeNull();
-    expect(result).toContain('100K');
+    expect(result).toContain('context limit');
   });
 
-  it('returns warning containing "300K" when exceeding 1M context model limit (350K tokens)', () => {
-    const result = checkContextLimits(350000);
+  it('returns null for 120K tokens when a model is configured (assumes high-context)', () => {
+    const result = checkContextLimits(120000, 'opus');
+    expect(result).toBeNull();
+  });
+
+  it('returns warning when exceeding high-context limit with non-1M model (350K tokens)', () => {
+    const result = checkContextLimits(350000, 'opus');
     expect(result).not.toBeNull();
-    expect(result).toContain('300K');
+    expect(result).toContain('context limit');
+  });
+
+  it('returns null for 350K tokens with 1M model', () => {
+    const result = checkContextLimits(350000, 'claude-opus-4-6[1m]');
+    expect(result).toBeNull();
+  });
+
+  it('returns warning for 1M model only when approaching 800K', () => {
+    const result = checkContextLimits(850000, 'opus[1m]');
+    expect(result).not.toBeNull();
+    expect(result).toContain('1M context');
   });
 });
 
