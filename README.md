@@ -123,25 +123,24 @@ If not installed, see the [Claude Code docs](https://docs.anthropic.com/en/docs/
 git clone https://github.com/thanos-cost/kb-llm.git
 cd kb-llm/kb-tools
 npm install
+npm link   # Makes the "kb" command available globally
 
 # Initialize inside your Obsidian vault
-npx tsx src/cli.ts init --vault-path /path/to/your/obsidian/vault
+kb init --vault-path /path/to/your/obsidian/vault
 
 # Create your first topic and add sources
 mkdir -p /path/to/your/obsidian/vault/kb/stoicism/raw
 # Copy or move your source files (markdown, PDFs) into the raw/ folder
 
 # Compile the topic into wiki pages
-npx tsx src/cli.ts compile stoicism
+kb compile stoicism
 
 # Query your knowledge base
-npx tsx src/cli.ts query stoicism "What is the dichotomy of control?"
+kb query stoicism "What is the dichotomy of control?"
 
 # Audit for gaps
-npx tsx src/cli.ts lint stoicism
+kb lint stoicism
 ```
-
-> **Tip:** You can link the CLI globally with `npm link` from the `kb-tools` directory, then use `kb` instead of `npx tsx src/cli.ts` everywhere.
 
 ---
 
@@ -165,7 +164,7 @@ mkdir -p ~/Documents/MyVault/kb/stoicism/raw
 
 Add your source material to `raw/`. These can be:
 - Markdown files (book notes, article clippings, highlights)
-- PDFs (papers, ebooks — the system converts them to markdown automatically)
+- PDFs (papers, ebooks — text is extracted automatically during compilation)
 
 ```bash
 # Example: copy some reading material in
@@ -189,11 +188,14 @@ Open your Obsidian vault and browse `kb/stoicism/wiki/` — you'll see an interl
 
 ### 4. Add a New Source Without Recompiling Everything
 
+When you finish a new book or article, drop it into `raw/` and run ingest:
+
 ```bash
-kb ingest stoicism ~/Downloads/new-seneca-article.md
+cp ~/Downloads/new-seneca-article.md ~/Documents/MyVault/kb/stoicism/raw/
+kb ingest stoicism ~/Documents/MyVault/kb/stoicism/raw/new-seneca-article.md
 ```
 
-`ingest` integrates a single new source into the existing wiki. It preserves your current pages and weaves in the new material — adding sections, extending existing ones, and creating new pages if the source covers something entirely new.
+`ingest` reads the new source alongside your existing wiki and updates the wiki pages to incorporate it — adding sections, extending existing ones, and creating new pages if the source covers something entirely new. Your existing pages are preserved; new material is woven in.
 
 ### 5. Ask Questions
 
@@ -281,7 +283,7 @@ Integrate a single new source into an existing topic wiki.
 kb ingest <topic> <file> [--model <model>] [--prompt <name>] [--json]
 ```
 
-Preserves existing wiki pages while weaving in new material. Shows a per-page changelog with change percentages. Warns if any page is rewritten by more than 30%.
+Reads a source file (which should already be in `<topic>/raw/`) alongside the existing wiki and updates wiki pages to incorporate the new material. Shows a per-page changelog with change percentages. Warns if any page is rewritten by more than 30%.
 
 ### `kb query <topic> <question>`
 
@@ -311,7 +313,7 @@ Convert PDFs in a topic to structured markdown.
 kb convert <topic> [--model <model>] [--force]
 ```
 
-Writes a `.md` file alongside each `.pdf` with section headings, enabling section-level citations in the wiki. Compile runs this automatically, so this command is mainly for previewing conversions.
+Uses an LLM to produce a `.md` file alongside each `.pdf` with section headings, enabling section-level anchor citations in the wiki. Optional — compile already extracts PDF text directly, but converted markdown gives you clickable section links in Obsidian.
 
 ### `kb validate`
 
