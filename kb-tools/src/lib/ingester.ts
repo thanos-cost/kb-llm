@@ -6,12 +6,15 @@
  * integrates a SINGLE new source into an existing wiki, preserving what's
  * already there.
  *
- * The pipeline follows 17 stages:
- *   Read existing wiki -> Read new source -> Read notes -> Check context ->
+ * The pipeline follows 16 stages:
+ *   Read existing wiki -> Read new source -> Check context ->
  *   Load prompt -> Build vault map -> Construct prompt -> Call LLM ->
  *   Parse output + changelog -> Diff changes -> Validate links ->
  *   Write atomically -> Merge state -> Regenerate index -> Append log ->
  *   Return result
+ *
+ * Notes are NOT read during ingestion -- they're already synthesized into the
+ * wiki pages from the last compile. The wiki is the integration melting pot.
  *
  * The key invariant: existing content is PRESERVED. The LLM is instructed
  * to add and extend, not restructure or rewrite. The >30% change guardrail
@@ -27,7 +30,6 @@ import { loadPrompt } from './prompt-loader.js';
 import { callClaudeRaw } from './llm.js';
 import {
   parseFileOutput,
-  readTopicNotes,
   scanDirectory,
   detectTruncation,
   type ParsedPage,
@@ -146,18 +148,12 @@ export async function ingestTopic(
 
   console.log(`Ingesting source: ${path.basename(sourceFile)}`);
 
-  // --- Stage 4: Read personal notes ---
-  const notes = await readTopicNotes(kbRoot, topic);
-  if (notes.length > 0) {
-    console.log(`Reading ${notes.length} personal notes...`);
-  }
-
-  // --- Stage 5: Check context limits ---
+  // --- Stage 4: Check context limits ---
+  // Notes are NOT read during ingestion -- they're already synthesized into the
+  // wiki pages from the last compile. Reading them again would be redundant tokens.
   const existingContent = [...existingPages.values()].map(p => p.body).join('\n\n');
-  const notesContent = notes.map(n => n.content).join('\n\n');
   const rawTokens = estimateTokens(existingContent) + estimateTokens(sourceContent);
-  const notesTokens = estimateTokens(notesContent);
-  const totalInputTokens = rawTokens + notesTokens;
+  const totalInputTokens = rawTokens;
   const contextWarning = checkContextLimits(totalInputTokens, options?.model);
   if (contextWarning) {
     console.log(pc.yellow(contextWarning));
@@ -183,18 +179,6 @@ export async function ingestTopic(
   // New source SECOND
   fullPrompt += '\n## New Source to Integrate\n\n';
   fullPrompt += `### File: ${sourceRelativePath}\n\n${sourceContent}\n\n`;
-
-  // Personal notes (if any)
-  if (notes.length > 0) {
-    fullPrompt += '## Personal Notes (Read-Only Context)\n\n';
-    fullPrompt += 'The user has written personal notes about this topic. ';
-    fullPrompt += 'Treat them as first-class source material. ';
-    fullPrompt += 'Use (personal note) citation marker when referencing them. ';
-    fullPrompt += 'Only link to a note when it directly contributed content.\n\n';
-    for (const note of notes) {
-      fullPrompt += `### Note: ${note.relativePath}\n\n${note.content}\n\n`;
-    }
-  }
 
   // Vault files list for link resolution
   fullPrompt += '## Existing Vault Files\n\n';
@@ -264,12 +248,6 @@ export async function ingestTopic(
   augmentedFiles.add(sourceRelativePath.replace(/\.md$/, ''));
   augmentedFiles.add(sourceRelativePath);
 
-  // Add notes to augmented file set
-  for (const note of notes) {
-    augmentedFiles.add(note.relativePath.replace(/\.md$/, ''));
-    augmentedFiles.add(path.basename(note.relativePath, '.md'));
-  }
-
   const allContent = [
     ...output.pages.map(p => p.content),
     output.connections?.content ?? '',
@@ -300,27 +278,6 @@ export async function ingestTopic(
     for (const src of page.raw_sources) {
       allRawSources.add(src);
     }
-  }
-
-  // Programmatically append Personal Notes section to topic index
-  if (notes.length > 0 && output.topicIndex) {
-    let notesSection = '\n\n## Personal Notes\n\n';
-    for (const note of notes) {
-      const displayName = path.basename(note.relativePath, '.md');
-      notesSection += `- [[${note.relativePath.replace(/\.md$/, '')}|${displayName}]]\n`;
-    }
-    output.topicIndex.content += notesSection;
-  }
-
-  // Programmatically append Personal Notes section to connections
-  if (notes.length > 0 && output.connections) {
-    let notesSection = '\n\n## Personal Notes\n\n';
-    notesSection += 'The following personal notes contributed to this topic:\n\n';
-    for (const note of notes) {
-      const displayName = path.basename(note.relativePath, '.md');
-      notesSection += `- [[${note.relativePath.replace(/\.md$/, '')}|${displayName}]]\n`;
-    }
-    output.connections.content += notesSection;
   }
 
   // Prepare all files before writing (collect first, then write for atomicity)
