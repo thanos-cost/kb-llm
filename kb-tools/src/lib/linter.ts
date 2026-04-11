@@ -127,21 +127,27 @@ export async function lintTopic(
       // Source paths in compile state may be stored in two forms:
       //   - Topic-relative: "raw/filename.pdf" (correct)
       //   - With topic prefix: "raw/topic-name/filename.pdf" (legacy bug)
-      // Try the expected path first, then fall back to kbRoot-relative.
+      // Try the expected path first, then strip the duplicate topic name.
       const topicRelativePath = path.join(kbRoot, topic, sourcePath);
-      const kbRelativePath = path.join(kbRoot, sourcePath);
+
+      // Strip duplicated topic name: "raw/topic/file" -> "raw/file"
+      const dedupedSourcePath = sourcePath.replace(
+        new RegExp(`^(raw/)${topic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`),
+        '$1',
+      );
+      const dedupedPath = path.join(kbRoot, topic, dedupedSourcePath);
 
       let fullPath: string;
       try {
         await fs.access(topicRelativePath);
         fullPath = topicRelativePath;
       } catch {
-        fullPath = kbRelativePath;
+        fullPath = dedupedPath;
       }
 
       let currentHash: string;
       try {
-        const content = await fs.readFile(fullPath, 'utf8');
+        const content = await fs.readFile(fullPath);
         currentHash = createHash('sha256').update(content).digest('hex');
       } catch {
         staleResults.push({
