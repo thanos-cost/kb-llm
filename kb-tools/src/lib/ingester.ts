@@ -192,6 +192,7 @@ export async function ingestTopic(
   const systemPrompt =
     'You are updating an existing knowledge wiki by integrating a new source. ' +
     'PRESERVE existing content structure. ' +
+    'Return ONLY modified and new pages -- do NOT return unchanged pages. ' +
     'Your ENTIRE response must be wiki pages in ===FILE=== format followed by ===CHANGELOG===. ' +
     'Start your response IMMEDIATELY with ===FILE=== on the first line.';
 
@@ -297,8 +298,15 @@ export async function ingestTopic(
 
   const today = new Date().toISOString().split('T')[0];
 
-  // Collect all raw sources for connections/index frontmatter
+  // Collect all raw sources for connections/index frontmatter.
+  // Include sources from existing pages on disk (not just LLM output),
+  // since the LLM now only returns modified/new pages.
   const allRawSources = new Set<string>();
+  for (const [, page] of existingPages) {
+    for (const src of page.frontmatter.raw_sources) {
+      allRawSources.add(src.replace(/^\[\[/, '').replace(/\]\]$/, ''));
+    }
+  }
   for (const page of output.pages) {
     for (const src of page.raw_sources) {
       allRawSources.add(src);

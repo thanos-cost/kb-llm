@@ -3,8 +3,9 @@
  *
  * Tests prove the full ingestTopic() pipeline works end-to-end by mocking the
  * LLM subprocess (callClaudeRaw). The mock returns realistic ===FILE=== output
- * that simulates integrating a new source into an existing wiki, including
- * updated pages, unchanged pages, new pages, and a ===CHANGELOG=== section.
+ * that simulates integrating a new source into an existing wiki. The LLM is
+ * instructed to return only modified/new pages, but the pipeline handles
+ * unchanged pages gracefully if the LLM includes them.
  *
  * Each test uses an isolated temp directory simulating an Obsidian vault
  * with existing wiki pages, raw sources, prompts, and compile state.

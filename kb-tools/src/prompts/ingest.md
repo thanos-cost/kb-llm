@@ -25,9 +25,9 @@ You will receive:
 
 ## Output Format
 
-Output ALL wiki pages for this topic using the ===FILE=== format. Include EVERY existing
-page (whether you changed it or not) plus any new pages. Pages you did not modify should
-be returned with their content unchanged.
+Output ONLY modified and new wiki pages using the ===FILE=== format. Do NOT return
+unchanged pages -- the system preserves them on disk automatically. This keeps your
+output compact and avoids truncation.
 
 Format for each page:
 
@@ -66,7 +66,6 @@ After all pages, include a ===CHANGELOG=== section describing what changed:
 ===CHANGELOG===
 page-name: Brief description of what changed and why
 new-page-name: New page -- covers X concept from the new source
-unchanged-page: No changes
 ```
 
 ## Personal Notes (Read-Only Context)
