@@ -67,10 +67,20 @@ export async function validateCommand(options: { json?: boolean }): Promise<void
   }
 
   const kbRoot = resolveKbRoot(config.vault_path);
-  const wikiDir = path.join(kbRoot, 'wiki');
 
-  // Collect all markdown files in wiki/
-  const files = await collectMarkdownFiles(wikiDir);
+  // In the topic-first layout, wiki pages live in <topic>/wiki/ directories.
+  // Scan all topic folders for wiki/ subdirectories.
+  const kbEntries = await fs.readdir(kbRoot, { withFileTypes: true });
+  const allWikiFiles: string[] = [];
+
+  for (const entry of kbEntries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'prompts' || entry.name === 'reports') continue;
+    const topicWikiDir = path.join(kbRoot, entry.name, 'wiki');
+    const topicFiles = await collectMarkdownFiles(topicWikiDir);
+    allWikiFiles.push(...topicFiles);
+  }
+
+  const files = allWikiFiles;
 
   const result: ValidationResult = {
     valid: [],
@@ -82,8 +92,8 @@ export async function validateCommand(options: { json?: boolean }): Promise<void
     const content = await fs.readFile(filePath, 'utf8');
     const parsed = parseFrontmatter(content);
 
-    // Use relative path from wiki/ for cleaner output
-    const relativePath = path.relative(wikiDir, filePath);
+    // Use relative path from kb root for cleaner output
+    const relativePath = path.relative(kbRoot, filePath);
 
     if (parsed.success) {
       result.valid.push(relativePath);

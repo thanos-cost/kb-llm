@@ -45,7 +45,7 @@ Nuclear fission is used in both power generation and weapons. Modern reactors us
 
 - [[nuclear-basics]] -- provided foundational definitions of fission and chain reactions
 - [[energy-release-mechanisms]] -- detailed the binding energy calculations
-- [[raw/physics/neutron-paper.md]] -- specific neutron cross-section data not covered in wiki`),
+- [[raw/neutron-paper.md]] -- specific neutron cross-section data not covered in wiki`),
   };
 });
 
@@ -60,21 +60,19 @@ beforeEach(async () => {
   kbRoot = resolveKbRoot(vaultPath);
 
   // Create vault structure
-  await fs.mkdir(path.join(kbRoot, 'raw', 'physics'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'wiki', 'physics'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'physics', 'raw'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'physics', 'wiki'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'prompts'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'notes'), { recursive: true });
 
   // Write wiki pages
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'physics', 'nuclear-basics.md'),
+    path.join(kbRoot, 'physics', 'wiki', 'nuclear-basics.md'),
     [
       '---',
       'source: agent',
       "compiled: '2026-04-01'",
       'raw_sources:',
-      '  - raw/physics/neutron-paper.md',
+      '  - raw/neutron-paper.md',
       'concepts:',
       '  - Nuclear Fission',
       '---',
@@ -85,13 +83,13 @@ beforeEach(async () => {
   );
 
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'physics', 'energy-release-mechanisms.md'),
+    path.join(kbRoot, 'physics', 'wiki', 'energy-release-mechanisms.md'),
     [
       '---',
       'source: agent',
       "compiled: '2026-04-01'",
       'raw_sources:',
-      '  - raw/physics/neutron-paper.md',
+      '  - raw/neutron-paper.md',
       'concepts:',
       '  - Binding Energy',
       '---',
@@ -103,13 +101,13 @@ beforeEach(async () => {
 
   // Write topic index
   await fs.writeFile(
-    path.join(kbRoot, 'index', 'physics-index.md'),
+    path.join(kbRoot, 'physics', 'index.md'),
     [
       '---',
       'source: agent',
       "compiled: '2026-04-01'",
       'raw_sources:',
-      '  - raw/physics/neutron-paper.md',
+      '  - raw/neutron-paper.md',
       'concepts:',
       '  - Nuclear Fission',
       '  - Binding Energy',
@@ -123,7 +121,7 @@ beforeEach(async () => {
 
   // Write raw source
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'physics', 'neutron-paper.md'),
+    path.join(kbRoot, 'physics', 'raw', 'neutron-paper.md'),
     '# Neutron Paper\n\nDetailed neutron cross-section data and analysis.\n',
   );
 
@@ -185,7 +183,7 @@ describe('fileQueryResult', () => {
       '# Answer\n\nNuclear fission is splitting atoms.',
     );
 
-    expect(savedPath).toContain('raw/physics/reports/');
+    expect(savedPath).toContain('physics/raw/reports/');
     expect(savedPath).toContain('query-');
 
     const content = await fs.readFile(savedPath, 'utf8');
@@ -197,7 +195,7 @@ describe('fileQueryResult', () => {
   });
 
   test('creates reports/ subdirectory if it does not exist', async () => {
-    const reportsDir = path.join(kbRoot, 'raw', 'physics', 'reports');
+    const reportsDir = path.join(kbRoot, 'physics', 'raw', 'reports');
 
     // Ensure reports/ does NOT exist before the call
     await expect(fs.access(reportsDir)).rejects.toThrow();

@@ -87,8 +87,8 @@ export async function lintTopic(
   const kbRoot = resolveKbRoot(vaultPath);
 
   // --- Stage 1: Resolve vault, verify topic exists ---
-  const wikiDir = path.join(kbRoot, 'wiki', topic);
-  const rawDir = path.join(kbRoot, 'raw', topic);
+  const wikiDir = path.join(kbRoot, topic, 'wiki');
+  const rawDir = path.join(kbRoot, topic, 'raw');
 
   let wikiDirExists = true;
   let rawDirExists = true;
@@ -97,7 +97,7 @@ export async function lintTopic(
 
   if (!wikiDirExists && !rawDirExists) {
     throw new Error(
-      `Topic not found: no wiki pages at wiki/${topic}/ and no raw sources at raw/${topic}/`,
+      `Topic not found: no wiki pages at ${topic}/wiki/ and no raw sources at ${topic}/raw/`,
     );
   }
 
@@ -124,7 +124,7 @@ export async function lintTopic(
 
   if (topicState) {
     for (const [sourcePath, entry] of Object.entries(topicState.sources)) {
-      const fullPath = path.join(kbRoot, sourcePath);
+      const fullPath = path.join(kbRoot, topic, sourcePath);
       let currentHash: string;
       try {
         const content = await fs.readFile(fullPath, 'utf8');
@@ -181,7 +181,7 @@ export async function lintTopic(
   // Also scan topic index for inbound links
   try {
     const indexContent = await fs.readFile(
-      path.join(kbRoot, 'index', `${topic}-index.md`),
+      path.join(kbRoot, topic, 'index.md'),
       'utf8',
     );
     const indexLinks = extractWikilinks(indexContent);
@@ -207,7 +207,7 @@ export async function lintTopic(
     const rawMdFiles = (rawEntries as string[]).filter(f => f.endsWith('.md'));
     for (const file of rawMdFiles) {
       const content = await fs.readFile(path.join(rawDir, file), 'utf8');
-      rawSourceContents.push({ path: `raw/${topic}/${file}`, content });
+      rawSourceContents.push({ path: `raw/${file}`, content });
     }
   }
 
@@ -305,7 +305,7 @@ export async function lintTopic(
   // Topic index
   try {
     const indexContent = await fs.readFile(
-      path.join(kbRoot, 'index', `${topic}-index.md`),
+      path.join(kbRoot, topic, 'index.md'),
       'utf8',
     );
     fullPrompt += '\n## Topic Index\n\n' + indexContent + '\n';

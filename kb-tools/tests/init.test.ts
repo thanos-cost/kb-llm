@@ -64,7 +64,7 @@ describe('kb init integration', () => {
   test('init creates all required directories', async () => {
     await createVaultStructure(vaultPath);
 
-    // Verify each of the 6 required directories exists (including reports/)
+    // Verify the top-level directories (prompts/, reports/) exist
     for (const dir of KB_DIRS) {
       const dirPath = path.join(kbRoot, dir);
       const stat = await fs.stat(dirPath);
@@ -165,8 +165,8 @@ describe('kb init integration', () => {
   test('validate passes on valid frontmatter', async () => {
     await createVaultStructure(vaultPath);
 
-    // Create a wiki file with valid frontmatter
-    const topicDir = path.join(kbRoot, 'wiki', 'test-topic');
+    // Create a wiki file with valid frontmatter inside a topic folder
+    const topicDir = path.join(kbRoot, 'test-topic', 'wiki');
     await fs.mkdir(topicDir, { recursive: true });
 
     const validContent = [
@@ -174,7 +174,7 @@ describe('kb init integration', () => {
       'source: agent',
       'compiled: "2026-04-04"',
       'raw_sources:',
-      '  - "[[raw/test-topic/books/test-book]]"',
+      '  - "[[raw/books/test-book]]"',
       'concepts:',
       '  - test-concept',
       '---',
@@ -204,7 +204,7 @@ describe('kb init integration', () => {
     await createVaultStructure(vaultPath);
 
     // Create a wiki file with INVALID frontmatter (missing required fields)
-    const topicDir = path.join(kbRoot, 'wiki', 'test-topic');
+    const topicDir = path.join(kbRoot, 'test-topic', 'wiki');
     await fs.mkdir(topicDir, { recursive: true });
 
     const invalidContent = [
@@ -234,40 +234,30 @@ describe('kb init integration', () => {
     }
   });
 
-  test('init creates notes/ directory', async () => {
-    await createVaultStructure(vaultPath);
-    const notesDirPath = path.join(kbRoot, 'notes');
-    const stat = await fs.stat(notesDirPath);
-    expect(stat.isDirectory()).toBe(true);
-  });
-
-  // KB_DIRS now includes 'notes', so the existing 'init creates all required directories'
-  // test automatically verifies notes/ is created too (it iterates KB_DIRS).
-
   test('validate skips notes/ -- files without frontmatter cause no errors', async () => {
     // Set up a full vault via initCommand so config and structure exist
     await initCommand({ vaultPath: vaultPath, json: true });
 
-    // Create a notes file with NO frontmatter (just plain markdown)
-    const notesTopicDir = path.join(kbRoot, 'notes', 'test-topic');
-    await fs.mkdir(notesTopicDir, { recursive: true });
+    // Create a topic with notes and wiki files
+    const notesDir = path.join(kbRoot, 'test-topic', 'notes');
+    await fs.mkdir(notesDir, { recursive: true });
     await fs.writeFile(
-      path.join(notesTopicDir, 'my-thoughts.md'),
+      path.join(notesDir, 'my-thoughts.md'),
       '# My Thoughts\n\nJust some personal notes, no frontmatter at all.\n',
       'utf8',
     );
 
     // Also create a valid wiki file so validate has something to scan
-    const wikiTopicDir = path.join(kbRoot, 'wiki', 'test-topic');
-    await fs.mkdir(wikiTopicDir, { recursive: true });
+    const wikiDir = path.join(kbRoot, 'test-topic', 'wiki');
+    await fs.mkdir(wikiDir, { recursive: true });
     await fs.writeFile(
-      path.join(wikiTopicDir, 'test-concept.md'),
+      path.join(wikiDir, 'test-concept.md'),
       [
         '---',
         'source: agent',
         'compiled: "2026-04-04"',
         'raw_sources:',
-        '  - "[[raw/test-topic/books/test-book]]"',
+        '  - "[[raw/test-book]]"',
         'concepts:',
         '  - test-concept',
         '---',
@@ -279,8 +269,7 @@ describe('kb init integration', () => {
       'utf8',
     );
 
-    // Collect all .md files from wiki/ (same as validateCommand does)
-    const wikiDir = path.join(kbRoot, 'wiki');
+    // Validate wiki files -- notes should NOT be included
     const entries = await fs.readdir(wikiDir, { withFileTypes: true, recursive: true });
     const wikiFiles = entries
       .filter(e => e.isFile() && e.name.endsWith('.md'))
@@ -290,29 +279,28 @@ describe('kb init integration', () => {
     const notesPaths = wikiFiles.filter(f => f.includes('notes'));
     expect(notesPaths).toHaveLength(0);
 
-    // Validate all wiki files -- should all pass (we only created valid ones)
+    // Validate all wiki files -- should all pass
     for (const filePath of wikiFiles) {
       const content = await fs.readFile(filePath, 'utf8');
       const result = parseFrontmatter(content);
       expect(result.success).toBe(true);
     }
 
-    // The notes file with no frontmatter was never checked -- that's the point.
-    // If validate DID scan notes/, parseFrontmatter would fail on it.
-    // Verify the notes file truly has no frontmatter (sanity check):
+    // The notes file truly has no frontmatter (sanity check)
     const notesContent = await fs.readFile(
-      path.join(notesTopicDir, 'my-thoughts.md'),
+      path.join(notesDir, 'my-thoughts.md'),
       'utf8',
     );
     const notesResult = parseFrontmatter(notesContent);
-    expect(notesResult.success).toBe(false); // Would fail IF validate checked it -- but it doesn't
+    expect(notesResult.success).toBe(false);
   });
 
   test('raw boundary is enforced during init -- safeWrite rejects writes to raw/', async () => {
     await createVaultStructure(vaultPath);
 
-    // Attempting to write inside raw/ via safeWrite should throw RawBoundaryError
-    const rawFilePath = path.join(kbRoot, 'raw', 'test-topic', 'test-file.md');
+    // Attempting to write inside a topic's raw/ via safeWrite should throw RawBoundaryError
+    await fs.mkdir(path.join(kbRoot, 'test-topic', 'raw'), { recursive: true });
+    const rawFilePath = path.join(kbRoot, 'test-topic', 'raw', 'test-file.md');
 
     await expect(
       safeWrite(rawFilePath, 'should not be written', vaultPath),
@@ -387,6 +375,6 @@ describe('kb init integration', () => {
 
     expect(content).toContain('kb query');
     expect(content).toContain('kb lint');
-    expect(content).toContain('reports/');
+    expect(content).toContain('reports');
   });
 });

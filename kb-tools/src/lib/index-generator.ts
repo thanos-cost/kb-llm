@@ -2,7 +2,7 @@
  * Master index generator.
  *
  * Produces a deterministic markdown file with YAML frontmatter and a sorted
- * table of all compiled topics. This file lives at kb/index/master-index.md
+ * table of all compiled topics. This file lives at kb/index.md
  * and is regenerated on every compilation run.
  *
  * The index gives the user a single entry point to browse all compiled knowledge,

@@ -100,8 +100,8 @@ export async function ingestTopic(
   const kbRoot = resolveKbRoot(vaultPath);
 
   // --- Stage 1: Resolve vault, verify topic exists ---
-  const wikiDir = path.join(kbRoot, 'wiki', topic);
-  const rawDir = path.join(kbRoot, 'raw', topic);
+  const wikiDir = path.join(kbRoot, topic, 'wiki');
+  const rawDir = path.join(kbRoot, topic, 'raw');
 
   // Topic must have either existing wiki pages or raw sources
   let wikiDirExists = true;
@@ -111,7 +111,7 @@ export async function ingestTopic(
 
   if (!wikiDirExists && !rawDirExists) {
     throw new Error(
-      `Topic not found: no wiki pages at wiki/${topic}/ and no raw sources at raw/${topic}/`,
+      `Topic not found: no wiki pages at ${topic}/wiki/ and no raw sources at ${topic}/raw/`,
     );
   }
 
@@ -142,7 +142,7 @@ export async function ingestTopic(
 
   // --- Stage 3: Read the single new source file ---
   const sourceContent = await fs.readFile(sourceFile, 'utf8');
-  const sourceRelativePath = `raw/${topic}/${path.basename(sourceFile)}`;
+  const sourceRelativePath = `raw/${path.basename(sourceFile)}`;
 
   console.log(`Ingesting source: ${path.basename(sourceFile)}`);
 
@@ -252,11 +252,17 @@ export async function ingestTopic(
 
   const augmentedFiles = new Set(vaultFiles);
   for (const page of output.pages) {
-    augmentedFiles.add(`wiki/${topic}/${page.filename}`);
+    augmentedFiles.add(`${topic}/wiki/${page.filename}`);
+    augmentedFiles.add(`wiki/${page.filename}`);
     augmentedFiles.add(page.filename);
   }
-  augmentedFiles.add(`wiki/${topic}/connections`);
+  augmentedFiles.add(`${topic}/wiki/connections`);
+  augmentedFiles.add('wiki/connections');
   augmentedFiles.add('connections');
+
+  // Add raw source paths for link validation
+  augmentedFiles.add(sourceRelativePath.replace(/\.md$/, ''));
+  augmentedFiles.add(sourceRelativePath);
 
   // Add notes to augmented file set
   for (const note of notes) {
@@ -285,7 +291,6 @@ export async function ingestTopic(
   console.log(`Writing ${output.pages.length} wiki pages...`);
 
   await fs.mkdir(wikiDir, { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -357,7 +362,7 @@ export async function ingestTopic(
       concepts: output.pages.flatMap(p => p.concepts),
     };
     filesToWrite.push({
-      path: path.join(kbRoot, 'index', `${topic}-index.md`),
+      path: path.join(kbRoot, topic, 'index.md'),
       content: stringifyFrontmatter(indexFm, output.topicIndex.content),
     });
   }
@@ -404,37 +409,39 @@ export async function ingestTopic(
   await writeState(statePath, state);
 
   // --- Stage 15: Regenerate master index ---
-  const indexDir = path.join(kbRoot, 'index');
-  const indexEntries = await fs.readdir(indexDir);
-  const topicIndexFiles = indexEntries.filter(
-    f => f.endsWith('-index.md') && f !== 'master-index.md',
-  );
-
+  const kbEntries = await fs.readdir(kbRoot, { withFileTypes: true });
   const topicSummaries: TopicSummary[] = [];
-  for (const indexFile of topicIndexFiles) {
-    const topicName = indexFile.replace(/-index\.md$/, '');
-    const indexContent = await fs.readFile(path.join(indexDir, indexFile), 'utf8');
-    const parsed = parseFrontmatter(indexContent);
 
+  for (const entry of kbEntries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'prompts' || entry.name === 'reports') continue;
+
+    try {
+      await fs.access(path.join(kbRoot, entry.name, 'wiki'));
+    } catch {
+      continue;
+    }
+
+    const topicName = entry.name;
     let conceptCount = 0;
     let sourceCount = 0;
     let lastCompiled = today;
 
-    if (parsed.success) {
-      conceptCount = parsed.data.concepts.length;
-      sourceCount = parsed.data.raw_sources.length;
-      lastCompiled = parsed.data.compiled;
-    }
+    try {
+      const topicIndexContent = await fs.readFile(path.join(kbRoot, topicName, 'index.md'), 'utf8');
+      const parsed = parseFrontmatter(topicIndexContent);
+      if (parsed.success) {
+        conceptCount = parsed.data.concepts.length;
+        sourceCount = parsed.data.raw_sources.length;
+        lastCompiled = parsed.data.compiled;
+      }
+    } catch { /* no index.md yet */ }
 
-    // Count personal notes for this topic
     let noteCount = 0;
     try {
-      const notesDir = path.join(kbRoot, 'notes', topicName);
+      const notesDir = path.join(kbRoot, topicName, 'notes');
       const noteEntries = await fs.readdir(notesDir);
       noteCount = noteEntries.filter(f => f.endsWith('.md')).length;
-    } catch {
-      // No notes directory for this topic
-    }
+    } catch { /* no notes */ }
 
     topicSummaries.push({
       name: topicName,
@@ -442,13 +449,13 @@ export async function ingestTopic(
       sourceCount,
       noteCount,
       lastCompiled,
-      indexPath: `index/${indexFile.replace(/\.md$/, '')}`,
+      indexPath: `${topicName}/index`,
     });
   }
 
   const masterIndexContent = generateMasterIndex(topicSummaries);
   await safeWrite(
-    path.join(indexDir, 'master-index.md'),
+    path.join(kbRoot, 'index.md'),
     masterIndexContent,
     vaultPath,
   );

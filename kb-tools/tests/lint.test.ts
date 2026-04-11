@@ -29,12 +29,12 @@ vi.mock('../src/lib/llm.js', () => {
     callClaudeRaw: vi.fn().mockResolvedValue(
 `## Gaps
 
-- **Missing concept: Advanced Beta** -- raw/test-topic/source2.md mentions advanced beta techniques but no wiki page covers them
-- **Undeveloped topic: Gamma applications** -- raw/test-topic/source1.md references gamma applications in passing but the wiki doesn't explore this
+- **Missing concept: Advanced Beta** -- raw/source2.md mentions advanced beta techniques but no wiki page covers them
+- **Undeveloped topic: Gamma applications** -- raw/source1.md references gamma applications in passing but the wiki doesn't explore this
 
 ## Contradictions
 
-- **concept-alpha vs source2.md** -- concept-alpha states "Alpha is purely theoretical" but raw/test-topic/source2.md says "Alpha has practical applications"
+- **concept-alpha vs source2.md** -- concept-alpha states "Alpha is purely theoretical" but raw/source2.md says "Alpha has practical applications"
 
 ## Suggestions
 
@@ -65,15 +65,13 @@ beforeEach(async () => {
   kbRoot = resolveKbRoot(vaultPath);
 
   // Create vault structure
-  await fs.mkdir(path.join(kbRoot, 'raw', 'test-topic'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'wiki', 'test-topic'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'raw'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'wiki'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'prompts'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'notes'), { recursive: true });
 
   // Write wiki pages -- concept-alpha links to concept-beta, concept-beta links back
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'concept-alpha.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'concept-alpha.md'),
     [
       '# Concept Alpha',
       '',
@@ -84,7 +82,7 @@ beforeEach(async () => {
   );
 
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'concept-beta.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'concept-beta.md'),
     [
       '# Concept Beta',
       '',
@@ -94,7 +92,7 @@ beforeEach(async () => {
 
   // Write an orphan page -- no other page links to it
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'concept-orphan.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'concept-orphan.md'),
     [
       '# Concept Orphan',
       '',
@@ -104,7 +102,7 @@ beforeEach(async () => {
 
   // Write connections.md -- should be excluded from concept page analysis
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'connections.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'connections.md'),
     [
       '# Connections',
       '',
@@ -114,7 +112,7 @@ beforeEach(async () => {
 
   // Write _topic_index -- should be excluded from concept page analysis
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', '_topic_index.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', '_topic_index.md'),
     [
       '# Topic Index',
       '',
@@ -128,11 +126,11 @@ beforeEach(async () => {
   const source2Content = '# Source 2\n\nThis covers Concept Beta and advanced techniques.\n';
 
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source1.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source1.md'),
     source1Content,
   );
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source2.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source2.md'),
     source2Content,
   );
 
@@ -158,12 +156,12 @@ beforeEach(async () => {
     topics: {
       'test-topic': {
         sources: {
-          'raw/test-topic/source1.md': {
+          'raw/source1.md': {
             hash: source1Hash,  // matches -- not stale
             compiled_at: '2026-04-01T00:00:00.000Z',
             contributed_to: ['concept-alpha'],
           },
-          'raw/test-topic/source2.md': {
+          'raw/source2.md': {
             hash: staleHash,    // different -- stale!
             compiled_at: '2026-04-01T00:00:00.000Z',
             contributed_to: ['concept-beta'],
@@ -182,7 +180,7 @@ beforeEach(async () => {
 
   // Write topic index (for orphan detection -- it links to alpha and beta)
   await fs.writeFile(
-    path.join(kbRoot, 'index', 'test-topic-index.md'),
+    path.join(kbRoot, 'test-topic', 'index.md'),
     [
       '# Test Topic Index',
       '',

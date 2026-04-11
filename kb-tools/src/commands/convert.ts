@@ -28,9 +28,9 @@ export async function convertCommand(
   }
 
   const kbRoot = resolveKbRoot(config.vault_path);
-  const rawDir = path.join(kbRoot, 'raw', topic);
+  const rawDir = path.join(kbRoot, topic, 'raw');
 
-  console.log(`Looking for PDFs in raw/${topic}/...`);
+  console.log(`Looking for PDFs in ${topic}/raw/...`);
   const result = await convertPdfsInDir(rawDir, options);
 
   console.log('');

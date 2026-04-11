@@ -36,7 +36,7 @@ vi.mock('../src/lib/llm.js', () => {
 `===FILE===
 filename: concept-alpha
 concepts: Concept Alpha, Alpha Basics, Advanced Alpha
-raw_sources: raw/test-topic/source1.md, raw/test-topic/new-source.md
+raw_sources: raw/source1.md, raw/new-source.md
 ===CONTENT===
 # Concept Alpha
 
@@ -46,11 +46,11 @@ Alpha is a foundational concept.
 
 It connects to [[concept-beta]] in important ways.
 
-Source: [[raw/test-topic/source1.md|Source 1]]
+Source: [[raw/source1.md|Source 1]]
 
 ## Advanced Alpha
 
-New information from the ingested source ([[raw/test-topic/new-source.md#advanced|New Source, Advanced]]).
+New information from the ingested source ([[raw/new-source.md#advanced|New Source, Advanced]]).
 
 This section covers advanced aspects of alpha that were introduced in the new source material.
 
@@ -61,7 +61,7 @@ This section covers advanced aspects of alpha that were introduced in the new so
 ===FILE===
 filename: concept-beta
 concepts: Concept Beta
-raw_sources: raw/test-topic/source2.md
+raw_sources: raw/source2.md
 ===CONTENT===
 # Concept Beta
 
@@ -71,7 +71,7 @@ Beta builds on alpha.
 
 See [[concept-alpha]] for the basics.
 
-Source: [[raw/test-topic/source2.md|Source 2]]
+Source: [[raw/source2.md|Source 2]]
 
 ## Connections
 
@@ -79,7 +79,7 @@ Source: [[raw/test-topic/source2.md|Source 2]]
 ===FILE===
 filename: concept-gamma
 concepts: Concept Gamma
-raw_sources: raw/test-topic/new-source.md
+raw_sources: raw/new-source.md
 ===CONTENT===
 # Concept Gamma
 
@@ -87,7 +87,7 @@ A new concept introduced by the ingested source.
 
 ## Overview
 
-Gamma represents a distinct concept from the new source that has no home in existing pages ([[raw/test-topic/new-source.md#gamma|New Source, Gamma]]).
+Gamma represents a distinct concept from the new source that has no home in existing pages ([[raw/new-source.md#gamma|New Source, Gamma]]).
 
 ## Connections
 
@@ -95,7 +95,7 @@ Gamma represents a distinct concept from the new source that has no home in exis
 ===FILE===
 filename: connections
 concepts: connections
-raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md, raw/test-topic/new-source.md
+raw_sources: raw/source1.md, raw/source2.md, raw/new-source.md
 ===CONTENT===
 # Connections
 
@@ -108,7 +108,7 @@ Alpha provides the foundation, Beta extends it, Gamma adds new dimensions.
 ===FILE===
 filename: _topic_index
 concepts: Concept Alpha, Alpha Basics, Advanced Alpha, Concept Beta, Concept Gamma
-raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md, raw/test-topic/new-source.md
+raw_sources: raw/source1.md, raw/source2.md, raw/new-source.md
 ===CONTENT===
 # Test Topic Index
 
@@ -140,21 +140,19 @@ beforeEach(async () => {
   kbRoot = resolveKbRoot(vaultPath);
 
   // Create vault structure
-  await fs.mkdir(path.join(kbRoot, 'raw', 'test-topic'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'wiki', 'test-topic'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'raw'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'wiki'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'prompts'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'notes'), { recursive: true });
 
   // Write EXISTING wiki pages with frontmatter (simulates prior compilation)
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'concept-alpha.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'concept-alpha.md'),
     [
       '---',
       "source: agent",
       "compiled: '2026-04-01'",
       'raw_sources:',
-      '  - raw/test-topic/source1.md',
+      '  - raw/source1.md',
       'concepts:',
       '  - Concept Alpha',
       '  - Alpha Basics',
@@ -167,7 +165,7 @@ beforeEach(async () => {
       '',
       'It connects to [[concept-beta]] in important ways.',
       '',
-      'Source: [[raw/test-topic/source1.md|Source 1]]',
+      'Source: [[raw/source1.md|Source 1]]',
       '',
       '## Connections',
       '',
@@ -176,13 +174,13 @@ beforeEach(async () => {
   );
 
   await fs.writeFile(
-    path.join(kbRoot, 'wiki', 'test-topic', 'concept-beta.md'),
+    path.join(kbRoot, 'test-topic', 'wiki', 'concept-beta.md'),
     [
       '---',
       "source: agent",
       "compiled: '2026-04-01'",
       'raw_sources:',
-      '  - raw/test-topic/source2.md',
+      '  - raw/source2.md',
       'concepts:',
       '  - Concept Beta',
       '---',
@@ -194,7 +192,7 @@ beforeEach(async () => {
       '',
       'See [[concept-alpha]] for the basics.',
       '',
-      'Source: [[raw/test-topic/source2.md|Source 2]]',
+      'Source: [[raw/source2.md|Source 2]]',
       '',
       '## Connections',
       '',
@@ -204,17 +202,17 @@ beforeEach(async () => {
 
   // Write existing raw sources (already compiled previously)
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source1.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source1.md'),
     '# Source 1\n\nThis covers the basics of Concept Alpha.\n',
   );
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source2.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source2.md'),
     '# Source 2\n\nThis covers Concept Beta and its relationship to Alpha.\n',
   );
 
   // Write the NEW source file (the one being ingested)
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
     '# New Source\n\n## Advanced\n\nAdvanced alpha information.\n\n## Gamma\n\nIntroducing concept gamma.\n',
   );
 
@@ -231,12 +229,12 @@ beforeEach(async () => {
     topics: {
       'test-topic': {
         sources: {
-          'raw/test-topic/source1.md': {
+          'raw/source1.md': {
             hash: 'abc123existing',
             compiled_at: '2026-04-01T00:00:00.000Z',
             contributed_to: ['concept-alpha'],
           },
-          'raw/test-topic/source2.md': {
+          'raw/source2.md': {
             hash: 'def456existing',
             compiled_at: '2026-04-01T00:00:00.000Z',
             contributed_to: ['concept-beta'],
@@ -262,14 +260,14 @@ describe('ingestTopic', () => {
   test('ingestTopic updates existing wiki pages with new content', async () => {
     const result = await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
     expect(result.success).toBe(true);
 
     // concept-alpha should have the new "Advanced Alpha" section
-    const alphaPath = path.join(kbRoot, 'wiki', 'test-topic', 'concept-alpha.md');
+    const alphaPath = path.join(kbRoot, 'test-topic', 'wiki', 'concept-alpha.md');
     const alphaContent = await fs.readFile(alphaPath, 'utf8');
     expect(alphaContent).toContain('## Advanced Alpha');
     expect(alphaContent).toContain('New information from the ingested source');
@@ -278,14 +276,14 @@ describe('ingestTopic', () => {
   test('ingestTopic creates new wiki pages', async () => {
     const result = await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
     expect(result.pagesCreated).toBeGreaterThanOrEqual(1);
 
     // concept-gamma should exist as a new file
-    const gammaPath = path.join(kbRoot, 'wiki', 'test-topic', 'concept-gamma.md');
+    const gammaPath = path.join(kbRoot, 'test-topic', 'wiki', 'concept-gamma.md');
     const gammaContent = await fs.readFile(gammaPath, 'utf8');
     expect(gammaContent).toContain('# Concept Gamma');
     expect(gammaContent).toContain('new concept');
@@ -293,12 +291,12 @@ describe('ingestTopic', () => {
 
   test('ingestTopic preserves existing pages unchanged by LLM', async () => {
     // Read concept-beta body BEFORE ingestion
-    const betaPathBefore = path.join(kbRoot, 'wiki', 'test-topic', 'concept-beta.md');
+    const betaPathBefore = path.join(kbRoot, 'test-topic', 'wiki', 'concept-beta.md');
     const betaBeforeRaw = await fs.readFile(betaPathBefore, 'utf8');
 
     await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
@@ -312,7 +310,7 @@ describe('ingestTopic', () => {
   test('ingestTopic MERGES state -- existing source hashes preserved, new source added', async () => {
     await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
@@ -320,30 +318,30 @@ describe('ingestTopic', () => {
     const state = await readState(statePath);
 
     // Existing source1 and source2 hashes must still be present
-    expect(state.topics['test-topic'].sources['raw/test-topic/source1.md']).toBeDefined();
-    expect(state.topics['test-topic'].sources['raw/test-topic/source1.md'].hash).toBe('abc123existing');
-    expect(state.topics['test-topic'].sources['raw/test-topic/source2.md']).toBeDefined();
-    expect(state.topics['test-topic'].sources['raw/test-topic/source2.md'].hash).toBe('def456existing');
+    expect(state.topics['test-topic'].sources['raw/source1.md']).toBeDefined();
+    expect(state.topics['test-topic'].sources['raw/source1.md'].hash).toBe('abc123existing');
+    expect(state.topics['test-topic'].sources['raw/source2.md']).toBeDefined();
+    expect(state.topics['test-topic'].sources['raw/source2.md'].hash).toBe('def456existing');
 
     // New source hash should be added
-    expect(state.topics['test-topic'].sources['raw/test-topic/new-source.md']).toBeDefined();
-    expect(state.topics['test-topic'].sources['raw/test-topic/new-source.md'].hash).toBeTruthy();
+    expect(state.topics['test-topic'].sources['raw/new-source.md']).toBeDefined();
+    expect(state.topics['test-topic'].sources['raw/new-source.md'].hash).toBeTruthy();
   });
 
   test('ingestTopic regenerates master index after ingestion', async () => {
     // Write a topic index so the master index generator has something to scan
     await fs.writeFile(
-      path.join(kbRoot, 'index', 'test-topic-index.md'),
-      '---\nsource: agent\ncompiled: "2026-04-01"\nraw_sources:\n  - raw/test-topic/source1.md\nconcepts:\n  - Concept Alpha\n---\n# Old Index\n',
+      path.join(kbRoot, 'test-topic', 'index.md'),
+      '---\nsource: agent\ncompiled: "2026-04-01"\nraw_sources:\n  - raw/source1.md\nconcepts:\n  - Concept Alpha\n---\n# Old Index\n',
     );
 
     await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
-    const masterPath = path.join(kbRoot, 'index', 'master-index.md');
+    const masterPath = path.join(kbRoot, 'index.md');
     const masterContent = await fs.readFile(masterPath, 'utf8');
     expect(masterContent).toContain('# Master Index');
     expect(masterContent).toContain('test-topic');
@@ -352,7 +350,7 @@ describe('ingestTopic', () => {
   test('ingestTopic appends entry to log.md', async () => {
     await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
@@ -367,7 +365,7 @@ describe('ingestTopic', () => {
   test('ingestTopic returns IngestResult with changes array and change percentages', async () => {
     const result = await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
@@ -394,7 +392,7 @@ describe('ingestTopic', () => {
   test('===CHANGELOG=== section is parsed correctly and mapped to pages', async () => {
     const result = await ingestTopic(
       'test-topic',
-      path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+      path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
       vaultPath,
     );
 
@@ -418,7 +416,7 @@ describe('ingestTopic', () => {
     await expect(
       ingestTopic(
         'nonexistent-topic',
-        path.join(kbRoot, 'raw', 'test-topic', 'new-source.md'),
+        path.join(kbRoot, 'test-topic', 'raw', 'new-source.md'),
         vaultPath,
       ),
     ).rejects.toThrow();

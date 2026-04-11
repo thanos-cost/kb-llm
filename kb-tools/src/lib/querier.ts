@@ -69,8 +69,8 @@ export async function queryTopic(
   const kbRoot = resolveKbRoot(vaultPath);
 
   // --- Stage 1: Verify topic exists ---
-  const wikiDir = path.join(kbRoot, 'wiki', topic);
-  const indexPath = path.join(kbRoot, 'index', `${topic}-index.md`);
+  const wikiDir = path.join(kbRoot, topic, 'wiki');
+  const indexPath = path.join(kbRoot, topic, 'index.md');
 
   let wikiDirExists = true;
   let indexExists = true;
@@ -79,7 +79,7 @@ export async function queryTopic(
 
   if (!wikiDirExists && !indexExists) {
     throw new Error(
-      `Topic not found: no wiki pages at wiki/${topic}/`,
+      `Topic not found: no wiki pages at ${topic}/wiki/`,
     );
   }
 
@@ -113,7 +113,7 @@ export async function queryTopic(
   const notesContent = notes.map(n => n.content).join('\n\n');
 
   // --- Stage 5: Read raw sources (Layer 3 -- budget-dependent) ---
-  const rawDir = path.join(kbRoot, 'raw', topic);
+  const rawDir = path.join(kbRoot, topic, 'raw');
   let rawDirExists = true;
   try { await fs.access(rawDir); } catch { rawDirExists = false; }
 
@@ -122,12 +122,12 @@ export async function queryTopic(
   let includeRawContent = false;
 
   if (rawDirExists) {
-    // Recursively find all files in raw/{topic}/
+    // Recursively find all files in <topic>/raw/
     const rawFiles = new Set<string>();
-    await scanDirectory(rawDir, path.join(kbRoot, 'raw', topic), rawFiles);
+    await scanDirectory(rawDir, rawDir, rawFiles);
 
     for (const file of rawFiles) {
-      rawPaths.push(`raw/${topic}/${file}`);
+      rawPaths.push(`raw/${file}`);
     }
 
     // Check token budget: if index + wiki + notes fits with 10K headroom, include raw content
@@ -136,7 +136,7 @@ export async function queryTopic(
       includeRawContent = true;
       // Read raw source content
       for (const rawPath of rawPaths) {
-        const fullPath = path.join(kbRoot, rawPath);
+        const fullPath = path.join(kbRoot, topic, rawPath);
         try {
           const content = await fs.readFile(fullPath, 'utf8');
           rawContent += `### ${rawPath}\n\n${content}\n\n`;
@@ -240,7 +240,7 @@ export async function fileQueryResult(
   question: string,
   answer: string,
 ): Promise<string> {
-  const reportsDir = path.join(kbRoot, 'raw', topic, 'reports');
+  const reportsDir = path.join(kbRoot, topic, 'raw', 'reports');
   await fs.mkdir(reportsDir, { recursive: true });
 
   // Generate filename: query-YYYY-MM-DD-slug.md

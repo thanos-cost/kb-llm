@@ -75,21 +75,21 @@ interface RawSource {
   content: string;
 }
 
-/** A personal note from notes/{topic}/. Read-only, never modified. */
+/** A personal note from <topic>/notes/. Read-only, never modified. */
 export interface PersonalNote {
-  relativePath: string;  // e.g., "notes/test-topic/my-thoughts.md"
+  relativePath: string;  // e.g., "notes/my-thoughts.md" (relative to topic folder)
   content: string;
 }
 
 /**
- * Read all .md files from notes/{topic}/ directory.
+ * Read all .md files from <topic>/notes/ directory.
  * Returns empty array if directory doesn't exist or is empty.
  * Reads files with plain fs.readFile -- no frontmatter parsing
  * (notes have zero frontmatter requirement).
  * Flat scan only -- no subdirectories.
  */
 export async function readTopicNotes(kbRoot: string, topic: string): Promise<PersonalNote[]> {
-  const notesDir = path.join(kbRoot, 'notes', topic);
+  const notesDir = path.join(kbRoot, topic, 'notes');
 
   try {
     await fs.access(notesDir);
@@ -103,7 +103,7 @@ export async function readTopicNotes(kbRoot: string, topic: string): Promise<Per
   const notes: PersonalNote[] = [];
   for (const file of mdFiles) {
     const content = await fs.readFile(path.join(notesDir, file), 'utf8');
-    notes.push({ relativePath: `notes/${topic}/${file}`, content });
+    notes.push({ relativePath: `notes/${file}`, content });
   }
 
   return notes;
@@ -141,7 +141,7 @@ export async function compileTopic(
   const kbRoot = resolveKbRoot(vaultPath);
 
   // --- Stage 1: Read raw sources ---
-  const rawDir = path.join(kbRoot, 'raw', topic);
+  const rawDir = path.join(kbRoot, topic, 'raw');
 
   let rawDirExists = true;
   try {
@@ -150,7 +150,7 @@ export async function compileTopic(
     rawDirExists = false;
   }
   if (!rawDirExists) {
-    throw new Error(`Topic not found: no raw sources at raw/${topic}/`);
+    throw new Error(`Topic not found: no raw sources at ${topic}/raw/`);
   }
 
   const allEntries = await fs.readdir(rawDir, { recursive: true });
@@ -178,7 +178,7 @@ export async function compileTopic(
   });
 
   if (supportedFiles.length === 0) {
-    throw new Error(`No source files found in raw/${topic}/ (supports .md and .pdf)`);
+    throw new Error(`No source files found in ${topic}/raw/ (supports .md and .pdf)`);
   }
 
   const sources: RawSource[] = [];
@@ -197,7 +197,7 @@ export async function compileTopic(
       content = await fs.readFile(filePath, 'utf8');
     }
 
-    sources.push({ relativePath: `raw/${topic}/${file}`, content });
+    sources.push({ relativePath: `raw/${file}`, content });
   }
 
   console.log(`Reading ${sources.length} raw sources...`);
@@ -284,7 +284,7 @@ export async function compileTopic(
       fullPrompt += 'and WHAT the source material reveals about patterns in the user\'s notes. ';
       fullPrompt += 'When the user asks a question in their notes, answer it using the source material. ';
       fullPrompt += 'When the user describes an experience, map it to the relevant framework or concept.\n\n';
-      fullPrompt += 'Cite notes as: (personal note, [[notes/topic/filename|Display Name]]). ';
+      fullPrompt += 'Cite notes as: (personal note, [[notes/filename|Display Name]]). ';
       fullPrompt += 'The connections page MUST include a section mapping personal reflections to source concepts.\n\n';
       for (const note of notes) {
         fullPrompt += `### Note: ${note.relativePath}\n\n${note.content}\n\n`;
@@ -378,15 +378,23 @@ export async function compileTopic(
 
   const augmentedFiles = new Set(vaultFiles);
   for (const page of output.pages) {
-    augmentedFiles.add(`wiki/${topic}/${page.filename}`);
+    augmentedFiles.add(`${topic}/wiki/${page.filename}`);
+    augmentedFiles.add(`wiki/${page.filename}`);
     augmentedFiles.add(page.filename);
   }
-  augmentedFiles.add(`wiki/${topic}/connections`);
+  augmentedFiles.add(`${topic}/wiki/connections`);
+  augmentedFiles.add('wiki/connections');
   augmentedFiles.add('connections');
+
+  // Add raw source paths for link validation (LLM uses topic-relative paths like raw/source.md)
+  for (const source of sources) {
+    augmentedFiles.add(source.relativePath.replace(/\.md$/, ''));
+    augmentedFiles.add(source.relativePath);
+  }
 
   // Add notes to augmented file set for link validation
   for (const note of notes) {
-    // Add full path (without .md for resolution)
+    // Add topic-relative path (without .md for resolution)
     augmentedFiles.add(note.relativePath.replace(/\.md$/, ''));
     // Add bare name for within-topic resolution
     augmentedFiles.add(path.basename(note.relativePath, '.md'));
@@ -416,9 +424,8 @@ export async function compileTopic(
   // --- Stage 9: Write all pages atomically ---
   console.log(`Writing ${output.pages.length} wiki pages...`);
 
-  const wikiDir = path.join(kbRoot, 'wiki', topic);
+  const wikiDir = path.join(kbRoot, topic, 'wiki');
   await fs.mkdir(wikiDir, { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
 
   const today = new Date().toISOString().split('T')[0];
   const allRawSources = sources.map((s) => s.relativePath);
@@ -483,7 +490,7 @@ export async function compileTopic(
       concepts: output.pages.flatMap((p) => p.concepts),
     };
     filesToWrite.push({
-      path: path.join(kbRoot, 'index', `${topic}-index.md`),
+      path: path.join(kbRoot, topic, 'index.md'),
       content: stringifyFrontmatter(indexFm, output.topicIndex.content),
     });
   }
@@ -538,35 +545,46 @@ export async function compileTopic(
   await writeState(statePath, state);
 
   // --- Stage 11: Regenerate master index ---
-  const indexDir = path.join(kbRoot, 'index');
-  const indexEntries = await fs.readdir(indexDir);
-  const topicIndexFiles = indexEntries.filter(
-    (f) => f.endsWith('-index.md') && f !== 'master-index.md',
-  );
-
+  // Scan kb root for topic folders (directories containing a wiki/ subdirectory)
+  const kbEntries = await fs.readdir(kbRoot, { withFileTypes: true });
   const topicSummaries: TopicSummary[] = [];
-  for (const indexFile of topicIndexFiles) {
-    const topicName = indexFile.replace(/-index\.md$/, '');
-    const indexContent = await fs.readFile(
-      path.join(indexDir, indexFile),
-      'utf8',
-    );
-    const parsed = parseFrontmatter(indexContent);
 
+  for (const entry of kbEntries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'prompts' || entry.name === 'reports') continue;
+
+    // Check if this directory has a wiki/ subdirectory (i.e., it's a topic folder)
+    try {
+      await fs.access(path.join(kbRoot, entry.name, 'wiki'));
+    } catch {
+      continue; // Not a topic folder
+    }
+
+    const topicName = entry.name;
+
+    // Read topic index for metadata
     let conceptCount = 0;
     let sourceCount = 0;
     let lastCompiled = today;
 
-    if (parsed.success) {
-      conceptCount = parsed.data.concepts.length;
-      sourceCount = parsed.data.raw_sources.length;
-      lastCompiled = parsed.data.compiled;
+    try {
+      const topicIndexContent = await fs.readFile(
+        path.join(kbRoot, topicName, 'index.md'),
+        'utf8',
+      );
+      const parsed = parseFrontmatter(topicIndexContent);
+      if (parsed.success) {
+        conceptCount = parsed.data.concepts.length;
+        sourceCount = parsed.data.raw_sources.length;
+        lastCompiled = parsed.data.compiled;
+      }
+    } catch {
+      // No index.md yet -- that's fine
     }
 
     // Count personal notes for this topic
     let noteCount = 0;
     try {
-      const notesDir = path.join(kbRoot, 'notes', topicName);
+      const notesDir = path.join(kbRoot, topicName, 'notes');
       const noteEntries = await fs.readdir(notesDir);
       noteCount = noteEntries.filter(f => f.endsWith('.md')).length;
     } catch {
@@ -579,13 +597,13 @@ export async function compileTopic(
       sourceCount,
       noteCount,
       lastCompiled,
-      indexPath: `index/${indexFile.replace(/\.md$/, '')}`,
+      indexPath: `${topicName}/index`,
     });
   }
 
   const masterIndexContent = generateMasterIndex(topicSummaries);
   await safeWrite(
-    path.join(indexDir, 'master-index.md'),
+    path.join(kbRoot, 'index.md'),
     masterIndexContent,
     vaultPath,
   );

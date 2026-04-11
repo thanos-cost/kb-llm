@@ -36,7 +36,7 @@ vi.mock('../src/lib/llm.js', () => {
 `===FILE===
 filename: concept-alpha
 concepts: Concept Alpha, Alpha Basics
-raw_sources: raw/test-topic/source1.md
+raw_sources: raw/source1.md
 ===CONTENT===
 # Concept Alpha
 
@@ -46,7 +46,7 @@ Alpha is a foundational concept.
 
 It connects to [[concept-beta]] in important ways.
 
-Source: [[raw/test-topic/source1.md|Source 1]]
+Source: [[raw/source1.md|Source 1]]
 
 ## Connections
 
@@ -54,7 +54,7 @@ Source: [[raw/test-topic/source1.md|Source 1]]
 ===FILE===
 filename: concept-beta
 concepts: Concept Beta
-raw_sources: raw/test-topic/source2.md
+raw_sources: raw/source2.md
 ===CONTENT===
 # Concept Beta
 
@@ -64,7 +64,7 @@ Beta builds on alpha.
 
 See [[concept-alpha]] for the basics.
 
-Source: [[raw/test-topic/source2.md|Source 2]]
+Source: [[raw/source2.md|Source 2]]
 
 ## Connections
 
@@ -72,7 +72,7 @@ Source: [[raw/test-topic/source2.md|Source 2]]
 ===FILE===
 filename: connections
 concepts: connections
-raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md
+raw_sources: raw/source1.md, raw/source2.md
 ===CONTENT===
 # Connections
 
@@ -84,7 +84,7 @@ Alpha provides the foundation, Beta extends it.
 ===FILE===
 filename: _topic_index
 concepts: Concept Alpha, Alpha Basics, Concept Beta
-raw_sources: raw/test-topic/source1.md, raw/test-topic/source2.md
+raw_sources: raw/source1.md, raw/source2.md
 ===CONTENT===
 # Test Topic Index
 
@@ -111,18 +111,16 @@ beforeEach(async () => {
   kbRoot = resolveKbRoot(vaultPath);
 
   // Create minimal vault structure for compilation
-  await fs.mkdir(path.join(kbRoot, 'raw', 'test-topic'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'wiki'), { recursive: true });
-  await fs.mkdir(path.join(kbRoot, 'index'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'raw'), { recursive: true });
   await fs.mkdir(path.join(kbRoot, 'prompts'), { recursive: true });
 
   // Create raw source files
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source1.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source1.md'),
     '# Source 1\n\nThis covers the basics of Concept Alpha.\n',
   );
   await fs.writeFile(
-    path.join(kbRoot, 'raw', 'test-topic', 'source2.md'),
+    path.join(kbRoot, 'test-topic', 'raw', 'source2.md'),
     '# Source 2\n\nThis covers Concept Beta and its relationship to Alpha.\n',
   );
 
@@ -133,9 +131,9 @@ beforeEach(async () => {
   );
 
   // Create personal notes for the topic
-  await fs.mkdir(path.join(kbRoot, 'notes', 'test-topic'), { recursive: true });
+  await fs.mkdir(path.join(kbRoot, 'test-topic', 'notes'), { recursive: true });
   await fs.writeFile(
-    path.join(kbRoot, 'notes', 'test-topic', 'my-thoughts.md'),
+    path.join(kbRoot, 'test-topic', 'notes', 'my-thoughts.md'),
     '# My Thoughts\n\nI think concept alpha is the most important one because...\n',
   );
 
@@ -151,7 +149,7 @@ afterEach(async () => {
 });
 
 describe('compileTopic', () => {
-  test('compileTopic creates wiki pages in wiki/{topic}/', async () => {
+  test('compileTopic creates wiki pages in <topic>/wiki/', async () => {
     const result = await compileTopic('test-topic', vaultPath);
 
     expect(result.success).toBe(true);
@@ -160,14 +158,14 @@ describe('compileTopic', () => {
     // Check that the concept pages were created
     const alphaPath = path.join(
       kbRoot,
-      'wiki',
       'test-topic',
+      'wiki',
       'concept-alpha.md',
     );
     const betaPath = path.join(
       kbRoot,
-      'wiki',
       'test-topic',
+      'wiki',
       'concept-beta.md',
     );
 
@@ -183,8 +181,8 @@ describe('compileTopic', () => {
 
     const alphaPath = path.join(
       kbRoot,
-      'wiki',
       'test-topic',
+      'wiki',
       'concept-alpha.md',
     );
     const content = await fs.readFile(alphaPath, 'utf8');
@@ -193,16 +191,16 @@ describe('compileTopic', () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.source).toBe('agent');
-      expect(parsed.data.raw_sources).toContain('raw/test-topic/source1.md');
+      expect(parsed.data.raw_sources).toContain('raw/source1.md');
       expect(parsed.data.concepts).toContain('Concept Alpha');
       expect(parsed.data.compiled).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 
-  test('topic index is written to index/{topic}-index.md', async () => {
+  test('topic index is written to <topic>/index.md', async () => {
     await compileTopic('test-topic', vaultPath);
 
-    const indexPath = path.join(kbRoot, 'index', 'test-topic-index.md');
+    const indexPath = path.join(kbRoot, 'test-topic', 'index.md');
     const content = await fs.readFile(indexPath, 'utf8');
 
     expect(content).toContain('# Test Topic Index');
@@ -210,10 +208,10 @@ describe('compileTopic', () => {
     expect(content).toContain('concept-beta');
   });
 
-  test('master index is written to index/master-index.md', async () => {
+  test('master index is written to index.md', async () => {
     await compileTopic('test-topic', vaultPath);
 
-    const masterPath = path.join(kbRoot, 'index', 'master-index.md');
+    const masterPath = path.join(kbRoot, 'index.md');
     const content = await fs.readFile(masterPath, 'utf8');
 
     expect(content).toContain('# Master Index');
@@ -231,10 +229,10 @@ describe('compileTopic', () => {
 
     // Source entries should have hashes
     const topicState = state.topics['test-topic'];
-    expect(topicState.sources['raw/test-topic/source1.md']).toBeDefined();
-    expect(topicState.sources['raw/test-topic/source1.md'].hash).toBeTruthy();
+    expect(topicState.sources['raw/source1.md']).toBeDefined();
+    expect(topicState.sources['raw/source1.md'].hash).toBeTruthy();
     expect(
-      topicState.sources['raw/test-topic/source1.md'].compiled_at,
+      topicState.sources['raw/source1.md'].compiled_at,
     ).toBeTruthy();
 
     // Prompt hash should be recorded
@@ -255,8 +253,8 @@ describe('compileTopic', () => {
 
     const connectionsPath = path.join(
       kbRoot,
-      'wiki',
       'test-topic',
+      'wiki',
       'connections.md',
     );
     const content = await fs.readFile(connectionsPath, 'utf8');
@@ -277,23 +275,23 @@ describe('compileTopic', () => {
 
   test('topic index includes Personal Notes section with wikilinks', async () => {
     await compileTopic('test-topic', vaultPath);
-    const indexPath = path.join(kbRoot, 'index', 'test-topic-index.md');
+    const indexPath = path.join(kbRoot, 'test-topic', 'index.md');
     const content = await fs.readFile(indexPath, 'utf8');
     expect(content).toContain('## Personal Notes');
-    expect(content).toContain('[[notes/test-topic/my-thoughts|my-thoughts]]');
+    expect(content).toContain('[[notes/my-thoughts|my-thoughts]]');
   });
 
   test('connections.md includes Personal Notes section', async () => {
     await compileTopic('test-topic', vaultPath);
-    const connectionsPath = path.join(kbRoot, 'wiki', 'test-topic', 'connections.md');
+    const connectionsPath = path.join(kbRoot, 'test-topic', 'wiki', 'connections.md');
     const content = await fs.readFile(connectionsPath, 'utf8');
     expect(content).toContain('## Personal Notes');
-    expect(content).toContain('[[notes/test-topic/my-thoughts|my-thoughts]]');
+    expect(content).toContain('[[notes/my-thoughts|my-thoughts]]');
   });
 
   test('master index includes Notes column with count', async () => {
     await compileTopic('test-topic', vaultPath);
-    const masterPath = path.join(kbRoot, 'index', 'master-index.md');
+    const masterPath = path.join(kbRoot, 'index.md');
     const content = await fs.readFile(masterPath, 'utf8');
     expect(content).toContain('| Topic | Concepts | Sources | Notes | Last Compiled |');
     // Should show noteCount=1 (one note file)
@@ -302,16 +300,16 @@ describe('compileTopic', () => {
 
   test('compilation works without notes directory', async () => {
     // Create a topic with no notes
-    await fs.mkdir(path.join(kbRoot, 'raw', 'no-notes-topic'), { recursive: true });
+    await fs.mkdir(path.join(kbRoot, 'no-notes-topic', 'raw'), { recursive: true });
     await fs.writeFile(
-      path.join(kbRoot, 'raw', 'no-notes-topic', 'source1.md'),
+      path.join(kbRoot, 'no-notes-topic', 'raw', 'source1.md'),
       '# Source\n\nContent here.\n',
     );
     const result = await compileTopic('no-notes-topic', vaultPath);
     expect(result.success).toBe(true);
 
     // Topic index should NOT have Personal Notes section
-    const indexPath = path.join(kbRoot, 'index', 'no-notes-topic-index.md');
+    const indexPath = path.join(kbRoot, 'no-notes-topic', 'index.md');
     const content = await fs.readFile(indexPath, 'utf8');
     expect(content).not.toContain('## Personal Notes');
   });

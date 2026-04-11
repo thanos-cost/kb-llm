@@ -34,17 +34,43 @@ const README_CONTENT = `# Knowledge Base System
 This folder contains an LLM-compiled knowledge base. Raw sources are collected by the user
 and compiled by an LLM into structured, interlinked wiki pages.
 
+## Operating Modes
+
+Detect the mode from the current working directory:
+
+| Condition | Mode | Behaviour |
+|-----------|------|-----------|
+| CWD contains \`raw/\`, \`wiki/\`, \`notes/\` subfolders | **Topic mode** | All operations scoped to this topic. The folder name IS the topic. |
+| CWD contains topic-named folders (no \`raw/\`, \`wiki/\`, \`notes/\` directly) | **Cross-topic mode** | Can read/write across multiple topics. Use for comparisons, cross-references, and master index updates. |
+
+### Topic Mode
+
+- All reads and writes stay within this folder unless explicitly cross-referencing another topic.
+- The topic name is the folder name (e.g., \`personal-development-jung\`).
+- Paths are relative: \`raw/\`, \`wiki/\`, \`notes/\`, \`index.md\`.
+
+### Cross-Topic Mode
+
+- Address topics by folder name: \`personal-development-jung/wiki/concept\`.
+- Update \`index.md\` (master index) at kb root when topics are added or compiled.
+
 ## Folder Structure
 
-| Folder | Owner | Purpose |
-|--------|-------|---------|
-| \`raw/\` | User | Source material (books, articles, notes). **Never modified by the agent.** |
-| \`notes/\` | User | Personal notes and observations. **Never modified by the agent.** |
-| \`wiki/\` | Agent | Compiled wiki pages organized by topic |
-| \`index/\` | Agent | Navigation layer -- master index and per-topic indexes |
-| \`prompts/\` | Agent | Prompt templates for compilation, query, and update operations |
-| \`reports/\` | Agent | Lint reports and diagnostic output |
-| \`log.md\` | System | Append-only activity log tracking all operations |
+Each topic is a self-contained folder:
+
+\`\`\`
+kb/
+├── CLAUDE.md              # This file (system guide)
+├── index.md               # Master index -- all topics overview
+├── prompts/               # Prompt templates for operations
+├── reports/               # Lint reports and diagnostic output
+├── log.md                 # Activity log
+├── <topic>/               # One folder per topic
+│   ├── raw/               # User's source material. NEVER modified by agent.
+│   ├── wiki/              # Agent-compiled wiki pages
+│   ├── notes/             # User's personal notes. NEVER modified by agent.
+│   └── index.md           # Topic index -- navigation for this topic
+\`\`\`
 
 ## Operations
 
@@ -66,57 +92,50 @@ Every agent-written file includes YAML frontmatter:
 source: agent
 compiled: YYYY-MM-DD
 raw_sources:
-  - "[[raw/topic/books/book-title]]"
-  - "[[raw/topic/articles/article-title]]"
+  - "[[raw/book-title.pdf]]"
+  - "[[raw/article-title.md]]"
 concepts:
   - concept-name
   - another-concept
 ---
 \`\`\`
 
-**Fields:**
-- \`source\`: Always \`agent\` for compiled files
-- \`compiled\`: ISO date when the file was last compiled
-- \`raw_sources\`: Wikilinks to the raw source files that informed this page
-- \`concepts\`: Tagged concepts for filtering and indexing
-
 ## Linking Rules
 
-- Wiki-to-wiki links: \`[[concept-name]]\` within same topic
-- Wiki-to-raw links: \`[[raw/topic/books/book-title|Display Name]]\`
-- Cross-topic links: \`[[wiki/other-topic/concept]]\`
-- Index-to-wiki links: \`[[wiki/topic/concept|Summary]]\`
+- Wiki-to-wiki (same topic): \`[[concept-name]]\` (bare filename)
+- Wiki-to-raw (same topic): \`[[raw/source-file|Display Name]]\`
+- Wiki-to-notes (same topic): \`[[notes/2026-01-15|2026-01-15]]\`
+- Cross-topic links: \`[[../other-topic/wiki/concept]]\`
+- Index-to-wiki: \`[[wiki/concept|Summary text]]\`
 - Always quote wikilinks in YAML frontmatter values
-
-## Personal Notes
-
-Users may place personal notes in \`notes/{topic}/\` directories. These are first-class source material:
-
-- Notes are read during compilation as additional context alongside raw sources
-- Notes require NO frontmatter -- the folder location is the signal
-- Notes are flat: \`notes/{topic}/*.md\`, no subfolders
-- When citing information from a personal note, use \`(personal note)\` marker:
-  \`concept relates to X (personal note, [[notes/topic/my-note|My Note]])\`
-- Wiki pages link to notes ONLY when the note directly contributed content
-- Per-topic indexes include a "Personal Notes" section listing all notes
-- The \`notes/\` directory has the same write protection as \`raw/\` -- agents cannot modify it
 
 ## Rules for Agents
 
-1. **NEVER modify, move, or delete files in \`raw/\`** -- this is an inviolable boundary
+1. **NEVER modify, move, or delete files in \`raw/\` or \`notes/\`** -- inviolable boundary
 2. **ALWAYS include valid frontmatter** on every file you write
 3. **ALWAYS validate wikilinks** against actual files before writing
 4. **Start queries at indexes**, drill down only as needed
-5. **Regenerate indexes** after every compilation
+5. **Regenerate topic index** after every compilation
 6. **Write atomically** -- use temp files, validate, then move to final location
-7. **NEVER modify, move, or delete files in \`notes/\`** -- same inviolable boundary as \`raw/\`
+7. **Stay within the topic** -- all output belongs to the active topic
+8. **Update the master index** (root \`index.md\`) when topic stats change
+
+## End-of-Conversation Knowledge Capture
+
+Before ending a conversation in topic mode, update the wiki to preserve what was explored:
+
+1. Review the conversation: identify questions, arguments, analysis, insights, directions.
+2. Update existing wiki pages with new insights, examples, or connections.
+3. Create new wiki pages for uncovered topics within \`wiki/\`.
+4. Update the topic index to reflect the current state of knowledge.
+5. Write as synthesised knowledge, not conversation transcript.
 
 ## Compression Pyramid
 
 \`\`\`
-         Indexes    (~1% of content)  -- What exists, navigation
-         Wikis      (~10-15%)         -- Synthesized understanding
-         Raw Sources (100%)           -- Original material
+         Index       (~1% of content)  -- What exists, navigation
+         Wiki        (~10-15%)         -- Synthesised understanding
+         Raw Sources (100%)            -- Original material
 \`\`\`
 
 Queries navigate top-down. Compilation flows bottom-up.
@@ -282,11 +301,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     vault_path: vaultPath,
     kb_root: kbRoot,
     created: [
-      'kb/raw/',
-      'kb/wiki/',
-      'kb/index/',
       'kb/prompts/',
-      'kb/notes/',
       'kb/reports/',
       'kb/CLAUDE.md',
       'kb/prompts/compile.md',
@@ -310,9 +325,9 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
     console.log('');
     console.log('Next steps:');
-    console.log('  1. Add raw source files to kb/raw/{topic}/');
-    console.log('  2. Run `kb compile <topic>` to compile wiki pages');
-    console.log('  3. Run `kb query <topic> "your question"` to query the wiki');
-    console.log('  4. Run `kb lint <topic>` to check wiki quality');
+    console.log('  1. Create a topic folder: kb/<topic>/raw/');
+    console.log('  2. Add raw source files to kb/<topic>/raw/');
+    console.log('  3. Run `kb compile <topic>` to compile wiki pages');
+    console.log('  4. Run `kb query <topic> "your question"` to query the wiki');
   }
 }

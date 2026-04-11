@@ -3,14 +3,13 @@
  *
  * This module enforces the three most critical safety invariants:
  *
- * 1. SAFE-01: The raw/ directory is read-only. Any attempt to write, move,
- *    or delete a file inside raw/ throws a RawBoundaryError. This is enforced
- *    by resolving paths to absolutes and comparing against the raw/ boundary,
- *    which catches path traversal attacks (../../raw/).
+ * 1. SAFE-01: raw/ directories are read-only. Any attempt to write, move,
+ *    or delete a file inside any <topic>/raw/ directory throws a RawBoundaryError.
+ *    In the topic-first layout, raw/ lives inside each topic folder, so we check
+ *    whether the resolved path contains a /raw/ segment within the kb/ tree.
  *
- * 2. The notes/ directory is read-only. Any attempt to write, move, or delete
- *    a file inside notes/ throws a NotesBoundaryError. Same path resolution
- *    strategy as raw/ to neutralize traversal attacks.
+ * 2. notes/ directories are read-only. Same protection as raw/ -- checks for
+ *    /notes/ segments within the kb/ tree.
  *
  * 3. SAFE-02: All writes are atomic. Files are written to a temp location first,
  *    then renamed to the final path. If anything fails, no partial file remains.
@@ -25,7 +24,7 @@ import writeFileAtomic from 'write-file-atomic';
 import fs from 'node:fs/promises';
 
 /**
- * Custom error thrown when code attempts to write to the protected raw/ directory.
+ * Custom error thrown when code attempts to write to a protected raw/ directory.
  * Named error class so it can be caught and handled specifically.
  */
 export class RawBoundaryError extends Error {
@@ -36,7 +35,7 @@ export class RawBoundaryError extends Error {
 }
 
 /**
- * Custom error thrown when code attempts to write to the protected notes/ directory.
+ * Custom error thrown when code attempts to write to a protected notes/ directory.
  * Named error class so it can be caught and handled specifically.
  */
 export class NotesBoundaryError extends Error {
@@ -47,39 +46,65 @@ export class NotesBoundaryError extends Error {
 }
 
 /**
- * Guard function that throws if the target path is inside the raw/ directory.
+ * Guard function that throws if the target path is inside any raw/ directory
+ * within the kb/ tree.
  *
- * Uses path.resolve() to convert to absolute paths before comparison,
- * which neutralizes path traversal attacks like ../raw/topic/file.md.
+ * In the topic-first layout, raw/ directories live at kb/<topic>/raw/.
+ * We resolve the target to an absolute path, then check if it falls within
+ * any /raw/ segment under the kb root.
  *
  * @param targetPath - The path being written to (relative or absolute)
  * @param vaultPath - The root path of the Obsidian vault
- * @throws RawBoundaryError if targetPath resolves inside raw/
+ * @throws RawBoundaryError if targetPath resolves inside a raw/ directory
  */
 export function assertNotRaw(targetPath: string, vaultPath: string): void {
   const resolved = path.resolve(targetPath);
-  const rawDir = path.resolve(vaultPath, 'kb', 'raw');
+  const kbRoot = path.resolve(vaultPath, 'kb');
 
-  if (resolved === rawDir || resolved.startsWith(rawDir + path.sep)) {
+  // Only check paths within the kb directory
+  if (!resolved.startsWith(kbRoot + path.sep) && resolved !== kbRoot) return;
+
+  // Get the path relative to kb root and check for /raw/ segments
+  const relative = path.relative(kbRoot, resolved);
+  const segments = relative.split(path.sep);
+
+  // Check if 'raw' appears as a directory segment (not the first segment, which is the topic)
+  for (let i = 1; i < segments.length; i++) {
+    if (segments[i] === 'raw') {
+      throw new RawBoundaryError(targetPath);
+    }
+  }
+  // Also check if the target IS a raw directory (e.g., kb/topic/raw)
+  if (segments.length >= 2 && segments[segments.length - 1] === 'raw') {
     throw new RawBoundaryError(targetPath);
   }
 }
 
 /**
- * Guard function that throws if the target path is inside the notes/ directory.
+ * Guard function that throws if the target path is inside any notes/ directory
+ * within the kb/ tree.
  *
- * Uses path.resolve() to convert to absolute paths before comparison,
- * which neutralizes path traversal attacks like ../notes/topic/file.md.
+ * Same strategy as assertNotRaw but for notes/ directories.
  *
  * @param targetPath - The path being written to (relative or absolute)
  * @param vaultPath - The root path of the Obsidian vault
- * @throws NotesBoundaryError if targetPath resolves inside notes/
+ * @throws NotesBoundaryError if targetPath resolves inside a notes/ directory
  */
 export function assertNotNotes(targetPath: string, vaultPath: string): void {
   const resolved = path.resolve(targetPath);
-  const notesDir = path.resolve(vaultPath, 'kb', 'notes');
+  const kbRoot = path.resolve(vaultPath, 'kb');
 
-  if (resolved === notesDir || resolved.startsWith(notesDir + path.sep)) {
+  if (!resolved.startsWith(kbRoot + path.sep) && resolved !== kbRoot) return;
+
+  const relative = path.relative(kbRoot, resolved);
+  const segments = relative.split(path.sep);
+
+  for (let i = 1; i < segments.length; i++) {
+    if (segments[i] === 'notes') {
+      throw new NotesBoundaryError(targetPath);
+    }
+  }
+  if (segments.length >= 2 && segments[segments.length - 1] === 'notes') {
     throw new NotesBoundaryError(targetPath);
   }
 }

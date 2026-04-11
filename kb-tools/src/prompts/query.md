@@ -22,6 +22,6 @@ At the end of your answer, include:
 
 List every wiki page and raw source you referenced using [[wikilink]] format:
 - [[wiki-page-name]] -- brief note on what it contributed
-- [[raw/topic/source-file]] -- brief note on what it contributed
+- [[raw/source-file]] -- brief note on what it contributed
 
 If no sources contain relevant information, say so honestly.
