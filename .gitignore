@@ -7,3 +7,7 @@ dist/
 
 # User-specific config (contains local vault path and model preferences)
 .kbrc.json
+
+# Internal planning and project spec
+.planning/
+kb-project-spec.md
