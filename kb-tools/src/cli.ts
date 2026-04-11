@@ -19,6 +19,7 @@ import { convertCommand } from './commands/convert.js';
 import { ingestCommand } from './commands/ingest.js';
 import { queryCommand } from './commands/query.js';
 import { lintCommand } from './commands/lint.js';
+import { consolidateCommand } from './commands/consolidate.js';
 
 const program = new Command();
 
@@ -86,5 +87,16 @@ program
   .option('--model <model>', 'Claude model to use')
   .option('--json', 'Output results as JSON')
   .action(lintCommand);
+
+program
+  .command('consolidate')
+  .description('Merge multiple wiki pages into a single comprehensive page')
+  .argument('<topic>', 'Topic name containing the pages')
+  .argument('<pages...>', 'Page names to merge (without .md extension)')
+  .option('--name <name>', 'Name for the merged page (default: first page name)')
+  .option('--prompt <name>', 'Prompt template name (default: consolidate)')
+  .option('--model <model>', 'Claude model to use')
+  .option('--json', 'Output results as JSON')
+  .action(consolidateCommand);
 
 program.parse();

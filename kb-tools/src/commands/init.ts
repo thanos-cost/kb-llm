@@ -166,6 +166,9 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
   }
 
+  // Strip surrounding quotes (users often paste paths with quotes for spaces)
+  vaultPath = vaultPath.replace(/^['"]|['"]$/g, '');
+
   // Normalize the path (resolve ~, .., etc.)
   vaultPath = path.resolve(vaultPath);
 
@@ -196,34 +199,41 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   const readmePath = path.join(kbRoot, 'CLAUDE.md');
   await safeWrite(readmePath, README_CONTENT, vaultPath);
 
-  // Step 5b: Copy compile.md prompt template to vault
-  let promptContent: string;
+  // Step 5b: Copy compile.md prompt template to vault (skip if exists)
+  const compilePromptDest = path.join(kbRoot, 'prompts', 'compile.md');
   try {
-    const promptSrcPath = path.join(
-      path.dirname(url.fileURLToPath(import.meta.url)),
-      '..', 'prompts', 'compile.md',
-    );
-    promptContent = await fs.readFile(promptSrcPath, 'utf8');
+    await fs.access(compilePromptDest);
+    // Already exists -- don't overwrite user customizations
   } catch {
-    // Fallback: minimal prompt if the bundled template cannot be found
-    promptContent = [
-      '# Compile Wiki',
-      '',
-      '<!-- Run kb init again after installation to get the full prompt template. -->',
-      '',
-      'Compile raw source material into structured wiki pages.',
-      'Create one page per concept with [[concept-name]] wikilinks.',
-    ].join('\n');
+    let promptContent: string;
+    try {
+      const promptSrcPath = path.join(
+        path.dirname(url.fileURLToPath(import.meta.url)),
+        '..', 'prompts', 'compile.md',
+      );
+      promptContent = await fs.readFile(promptSrcPath, 'utf8');
+    } catch {
+      // Fallback: minimal prompt if the bundled template cannot be found
+      promptContent = [
+        '# Compile Wiki',
+        '',
+        '<!-- Run kb init again after installation to get the full prompt template. -->',
+        '',
+        'Compile raw source material into structured wiki pages.',
+        'Create one page per concept with [[concept-name]] wikilinks.',
+      ].join('\n');
+    }
+    await safeWrite(compilePromptDest, promptContent, vaultPath);
   }
-  await safeWrite(
-    path.join(kbRoot, 'prompts', 'compile.md'),
-    promptContent,
-    vaultPath,
-  );
 
-  // Step 6: Write empty compile state
+  // Step 6: Write empty compile state (skip if exists to preserve build cache)
   const statePath = path.join(kbRoot, '.compile-state.json');
-  await writeState(statePath, EMPTY_STATE);
+  try {
+    await fs.access(statePath);
+    // Already exists -- don't overwrite build cache
+  } catch {
+    await writeState(statePath, EMPTY_STATE);
+  }
 
   // Step 6b: Create activity log (per Phase 3 requirement LOG-01)
   const logPath = path.join(kbRoot, 'log.md');
@@ -274,7 +284,26 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     }
   }
 
-  // Step 6e: Copy lint prompt template to vault
+  // Step 6e: Copy consolidate prompt template to vault
+  const consolidatePromptDest = path.join(kbRoot, 'prompts', 'consolidate.md');
+  try {
+    await fs.access(consolidatePromptDest);
+    // Already exists -- don't overwrite user customizations
+  } catch {
+    try {
+      const consolidatePromptSrc = path.join(__dirname, '..', 'prompts', 'consolidate.md');
+      const consolidatePromptContent = await fs.readFile(consolidatePromptSrc, 'utf8');
+      await safeWrite(consolidatePromptDest, consolidatePromptContent, vaultPath);
+    } catch {
+      await safeWrite(
+        consolidatePromptDest,
+        '# Consolidate Wiki Pages\n\nMerge multiple wiki pages into a single comprehensive page.\nPreserve all unique content. Deduplicate only truly redundant passages.\n',
+        vaultPath,
+      );
+    }
+  }
+
+  // Step 6f: Copy lint prompt template to vault
   const lintPromptDest = path.join(kbRoot, 'prompts', 'lint.md');
   try {
     await fs.access(lintPromptDest);
@@ -307,6 +336,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/prompts/compile.md',
       'kb/prompts/ingest.md',
       'kb/prompts/query.md',
+      'kb/prompts/consolidate.md',
       'kb/prompts/lint.md',
       'kb/log.md',
       'kb/.compile-state.json',

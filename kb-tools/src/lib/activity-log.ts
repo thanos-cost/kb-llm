@@ -19,7 +19,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export interface LogEntry {
-  operation: 'ingest' | 'compile' | 'query' | 'lint';
+  operation: 'ingest' | 'compile' | 'query' | 'lint' | 'consolidate';
   topic: string;
   source?: string;    // only for ingest (the file being ingested)
   question?: string;  // only for query (the question asked)

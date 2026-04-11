@@ -124,7 +124,21 @@ export async function lintTopic(
 
   if (topicState) {
     for (const [sourcePath, entry] of Object.entries(topicState.sources)) {
-      const fullPath = path.join(kbRoot, topic, sourcePath);
+      // Source paths in compile state may be stored in two forms:
+      //   - Topic-relative: "raw/filename.pdf" (correct)
+      //   - With topic prefix: "raw/topic-name/filename.pdf" (legacy bug)
+      // Try the expected path first, then fall back to kbRoot-relative.
+      const topicRelativePath = path.join(kbRoot, topic, sourcePath);
+      const kbRelativePath = path.join(kbRoot, sourcePath);
+
+      let fullPath: string;
+      try {
+        await fs.access(topicRelativePath);
+        fullPath = topicRelativePath;
+      } catch {
+        fullPath = kbRelativePath;
+      }
+
       let currentHash: string;
       try {
         const content = await fs.readFile(fullPath, 'utf8');
