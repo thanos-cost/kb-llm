@@ -44,15 +44,23 @@ export interface CompileOptions {
 }
 
 /**
- * Token budget per compilation batch. Modern Claude models have a 200K
- * context window and can handle large inputs easily. The real constraint
- * is OUTPUT token limits (~16-32K per response), not input size.
+ * Token budget per compilation batch, sized by the model's context window.
  *
- * We set this high so most topics compile in a single pass — which gives
- * the LLM full cross-source visibility for better connections. Only truly
- * massive topics (300+ pages across many sources) will split into batches.
+ * The hard constraint is OUTPUT token limits (~16-32K per response), not
+ * input size -- but giving the LLM everything in one pass produces better
+ * cross-source connections. So we pack as many raw sources as the model
+ * can see, and only split when the input itself would blow the window.
+ *
+ * Tiers:
+ *   - 1M-context models (e.g. claude-opus-4-6[1m]): 700K budget
+ *   - Any model configured (assume 200K+ context):  180K budget
+ *   - No model configured (conservative fallback):   80K budget
  */
-const BATCH_TOKEN_BUDGET = 180_000;
+function getBatchBudget(model?: string): number {
+  if (model && /1m/i.test(model)) return 700_000;
+  if (model) return 180_000;
+  return 80_000;
+}
 
 /**
  * Result of a compilation run.
@@ -235,7 +243,7 @@ export async function compileTopic(
   // --- Stage 5: Batch sources and compile ---
   // If all sources fit in one context window, compile in a single pass.
   // If they exceed the budget, split into batches and compile each separately.
-  const batches = batchSources(sources, BATCH_TOKEN_BUDGET);
+  const batches = batchSources(sources, getBatchBudget(options?.model));
 
   const systemPrompt =
     'You are a wiki page generator for the user\'s personal knowledge base. ' +

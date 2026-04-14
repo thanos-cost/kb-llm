@@ -323,7 +323,20 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
   }
 
   // Step 7: Save config
-  await saveConfig({ vault_path: vaultPath }, cwd);
+  // Preserve an existing model choice; otherwise default to the 1M-context
+  // Opus so compilation uses a model-appropriate batch budget and warning tier.
+  let existingModel: string | undefined;
+  if (await configExists(cwd)) {
+    try {
+      existingModel = (await loadConfig(cwd)).model;
+    } catch {
+      // Invalid existing config -- fall through to defaulting
+    }
+  }
+  await saveConfig(
+    { vault_path: vaultPath, model: existingModel ?? 'claude-opus-4-6[1m]' },
+    cwd,
+  );
 
   // Step 8: Output results
   const result = {
