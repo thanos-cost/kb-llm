@@ -5,8 +5,8 @@
  * LLM subprocess (callClaudeRaw). The mock returns a realistic markdown answer
  * with a Sources Consulted section.
  *
- * fileQueryResult is tested separately to verify it writes to raw/{topic}/reports/
- * with the correct source: query frontmatter marker.
+ * fileQueryResult is tested separately to verify it writes to {topic}/wiki/queries/
+ * with wiki-compatible frontmatter (so `kb validate` passes) and never touches raw/.
  *
  * Each test uses an isolated temp directory simulating an Obsidian vault.
  */
@@ -175,39 +175,64 @@ describe('queryTopic', () => {
 });
 
 describe('fileQueryResult', () => {
-  test('writes to raw/{topic}/reports/ with source: query frontmatter marker', async () => {
+  test('writes to {topic}/wiki/queries/ with wiki-compatible frontmatter', async () => {
     const savedPath = await fileQueryResult(
       kbRoot,
+      vaultPath,
       'physics',
       'What is nuclear fission?',
       '# Answer\n\nNuclear fission is splitting atoms.',
     );
 
-    expect(savedPath).toContain('physics/raw/reports/');
+    expect(savedPath).toContain(path.join('physics', 'wiki', 'queries'));
     expect(savedPath).toContain('query-');
+    // Never inside raw/
+    expect(savedPath).not.toMatch(/[\\/]raw[\\/]/);
 
     const content = await fs.readFile(savedPath, 'utf8');
-    expect(content).toContain('source: query');
-    expect(content).toContain('question:');
+    // Valid wiki frontmatter (passes `kb validate`)
+    expect(content).toMatch(/source: agent/);
+    expect(content).toMatch(/compiled: '\d{4}-\d{2}-\d{2}'/);
+    expect(content).toMatch(/raw_sources:/);
+    expect(content).toMatch(/concepts:/);
+    // Body preserves the question and answer
     expect(content).toContain('What is nuclear fission?');
     expect(content).toContain('# Query: What is nuclear fission?');
     expect(content).toContain('Nuclear fission is splitting atoms.');
   });
 
-  test('creates reports/ subdirectory if it does not exist', async () => {
-    const reportsDir = path.join(kbRoot, 'physics', 'raw', 'reports');
+  test('creates wiki/queries/ subdirectory if it does not exist', async () => {
+    const queriesDir = path.join(kbRoot, 'physics', 'wiki', 'queries');
 
-    // Ensure reports/ does NOT exist before the call
-    await expect(fs.access(reportsDir)).rejects.toThrow();
+    // Ensure queries/ does NOT exist before the call
+    await expect(fs.access(queriesDir)).rejects.toThrow();
 
     await fileQueryResult(
       kbRoot,
+      vaultPath,
       'physics',
       'Test question',
       'Test answer',
     );
 
     // Now it should exist
-    await expect(fs.access(reportsDir)).resolves.toBeUndefined();
+    await expect(fs.access(queriesDir)).resolves.toBeUndefined();
+  });
+
+  test('never writes inside raw/', async () => {
+    const rawDir = path.join(kbRoot, 'physics', 'raw');
+    const before = await fs.readdir(rawDir);
+
+    await fileQueryResult(
+      kbRoot,
+      vaultPath,
+      'physics',
+      'boundary test',
+      'answer',
+    );
+
+    const after = await fs.readdir(rawDir);
+    // No new files or subdirectories were created inside raw/
+    expect(after).toEqual(before);
   });
 });

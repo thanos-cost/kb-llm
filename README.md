@@ -70,7 +70,8 @@ your-obsidian-vault/
     ├── reports/               # Lint reports
     ├── log.md                 # Activity log
     │
-    ├── stoicism/              # One folder per topic
+    ├── stoicism/              # One folder per topic (you create these)
+    │   ├── index.md           # Topic index — navigation for this topic
     │   ├── raw/               # YOUR sources. Never touched by the system.
     │   │   ├── meditations-marcus-aurelius.md
     │   │   ├── letters-from-a-stoic.pdf
@@ -79,12 +80,12 @@ your-obsidian-vault/
     │   │   ├── stoic-ethics.md
     │   │   ├── negative-visualization.md
     │   │   ├── dichotomy-of-control.md
-    │   │   ├── connections.md
-    │   │   └── _topic_index.md
+    │   │   └── connections.md
     │   └── notes/             # YOUR notes. Read but never modified.
     │       └── why-stoicism-resonates.md
     │
     └── cognitive-psychology/  # Another topic
+        ├── index.md
         ├── raw/
         ├── wiki/
         └── notes/
@@ -304,7 +305,7 @@ Ask a question against your knowledge base.
 kb query <topic> <question> [--save] [--model <model>] [--prompt <name>] [--json]
 ```
 
-Navigates the compression pyramid (index → wiki → raw) to answer efficiently. Use `--save` to store the answer as raw material for future compilations.
+Navigates the compression pyramid (index → wiki → raw) to answer efficiently. Use `--save` to store the answer in `<topic>/wiki/queries/` as a permanent wiki entry alongside the compiled pages.
 
 ### `kb lint <topic>`
 

@@ -342,15 +342,26 @@ export async function compileTopic(
     console.log(`  Parsed ${batchOutput.pages.length} concept pages`);
   }
 
-  // --- Stage 5b: Final connections pass (multi-batch only) ---
-  // When sources were split into batches, each batch only saw part of
-  // the picture. Do one final cheap LLM call with all page titles and
-  // summaries to generate proper cross-source connections and topic index.
-  if (batches.length > 1 && allPages.length > 0) {
-    console.log('\nGenerating cross-source connections...');
+  // --- Stage 5b: Ensure connections + topic index exist ---
+  // The connections page is a first-class wiki artifact (README promises it
+  // after every compilation). Run a dedicated pass if:
+  //   - sources were split into multiple batches (each batch only saw part
+  //     of the picture -- we need a global view), OR
+  //   - the single-batch pass didn't emit a connections block, OR
+  //   - the single-batch pass didn't emit a topic index block.
+  const needsConnectionsPass =
+    allPages.length > 0 &&
+    (batches.length > 1 || !lastConnections || !lastTopicIndex);
+
+  if (needsConnectionsPass) {
+    if (batches.length > 1) {
+      console.log('\nGenerating cross-source connections...');
+    } else {
+      console.log('\nGenerating connections page and topic index...');
+    }
 
     let connectionsPrompt = `You are generating the connections page and topic index for a wiki on "${topic}". `;
-    connectionsPrompt += 'Below are ALL the concept pages that have been created from multiple source batches. ';
+    connectionsPrompt += 'Below are ALL the concept pages that have been created. ';
     connectionsPrompt += 'Generate a connections page mapping relationships across ALL concepts (including cross-source connections), ';
     connectionsPrompt += 'and a topic index listing every concept with a summary.\n\n';
     connectionsPrompt += '## All Concept Pages\n\n';
@@ -371,6 +382,24 @@ export async function compileTopic(
 
     if (finalParsed.connections) lastConnections = finalParsed.connections;
     if (finalParsed.topicIndex) lastTopicIndex = finalParsed.topicIndex;
+  }
+
+  // Last-resort fallback: if the connections pass also failed to produce a
+  // connections page, synthesise a minimal deterministic one so the wiki
+  // always has this artifact rather than silently omitting it.
+  if (allPages.length > 0 && !lastConnections) {
+    const lines: string[] = [
+      '# Connections',
+      '',
+      `*Auto-generated overview of ${allPages.length} concept page${allPages.length === 1 ? '' : 's'}.*`,
+      '',
+      '## Concepts',
+      '',
+    ];
+    for (const page of allPages) {
+      lines.push(`- [[${page.filename}]] — ${page.concepts.join(', ')}`);
+    }
+    lastConnections = { content: lines.join('\n') };
   }
 
   const output: ParsedOutput = {

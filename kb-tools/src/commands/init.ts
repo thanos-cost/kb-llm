@@ -22,6 +22,7 @@ import { createVaultStructure, resolveKbRoot } from '../lib/vault.js';
 import { safeWrite } from '../lib/safety.js';
 import { writeState } from '../lib/state.js';
 import { saveConfig, configExists, loadConfig } from '../lib/config.js';
+import { generateMasterIndex } from '../lib/index-generator.js';
 import { EMPTY_STATE } from '../types/index.js';
 
 /**
@@ -80,6 +81,8 @@ kb/
 | Compile | \`kb compile <topic>\` | \`prompts/compile.md\` | Raw sources -> structured, referenced wiki pages |
 | Ingest | \`kb ingest <topic> <file>\` | \`prompts/ingest.md\` | Integrate a single new source into an existing topic wiki |
 | Query | \`kb query <topic> "<question>"\` | \`prompts/query.md\` | Ask questions, get synthesized answers citing sources |
+| Consolidate | \`kb consolidate <topic> <pages...>\` | \`prompts/consolidate.md\` | Merge overlapping wiki pages into a single comprehensive page |
+| Convert | \`kb convert <topic>\` | N/A | Convert PDFs in raw/ to structured markdown for section-level linking |
 | Lint | \`kb lint <topic>\` | \`prompts/lint.md\` | Audit topic for gaps, staleness, orphans, quality issues |
 | Validate | \`kb validate\` | N/A | Check frontmatter schema across all wiki pages |
 
@@ -120,15 +123,35 @@ concepts:
 7. **Stay within the topic** -- all output belongs to the active topic
 8. **Update the master index** (root \`index.md\`) when topic stats change
 
-## End-of-Conversation Knowledge Capture
+## Capture Workflow
 
-Before ending a conversation in topic mode, update the wiki to preserve what was explored:
+When the user types the single word \`capture\` in a Claude Code conversation
+inside the kb folder, treat it as a command to fold the conversation's insights
+into the wiki. Do this even if it is the only word in the message.
 
-1. Review the conversation: identify questions, arguments, analysis, insights, directions.
-2. Update existing wiki pages with new insights, examples, or connections.
-3. Create new wiki pages for uncovered topics within \`wiki/\`.
-4. Update the topic index to reflect the current state of knowledge.
-5. Write as synthesised knowledge, not conversation transcript.
+Steps:
+
+1. Detect mode from the current working directory (topic vs. cross-topic).
+   In cross-topic mode, identify which topic(s) the conversation covered
+   and operate within each relevant topic folder.
+2. Review the full conversation. Identify questions explored, arguments made,
+   analyses reached, insights surfaced, and directions taken.
+3. For each insight, decide whether it extends an existing wiki page or
+   warrants a new page.
+4. Update existing wiki pages with new insights, examples, or connections.
+   Preserve existing content -- do not overwrite unless clearly superseded.
+5. Create new wiki pages in \`wiki/\` for concepts not already covered.
+6. Regenerate the topic index (\`index.md\`) to reflect the new state.
+7. Respect the boundaries: NEVER write into \`raw/\` or \`notes/\`.
+8. Write synthesised knowledge, not conversation transcripts. Reference
+   raw sources and notes where applicable using the linking rules above.
+9. Ensure every new or updated page carries valid frontmatter.
+
+Report back a short summary: which pages were updated, which were created,
+and what new concepts were added to the topic index.
+
+The user may also type capture mid-conversation to checkpoint progress --
+treat it the same way each time.
 
 ## Compression Pyramid
 
@@ -244,6 +267,16 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
     await fs.writeFile(logPath, '# Activity Log\n\n');
   }
 
+  // Step 6b2: Create empty master index so users see it immediately.
+  // Regenerated with real content on every compile run.
+  const masterIndexPath = path.join(kbRoot, 'index.md');
+  try {
+    await fs.access(masterIndexPath);
+    // index.md already exists -- don't overwrite (preserve user or compile output)
+  } catch {
+    await safeWrite(masterIndexPath, generateMasterIndex([]), vaultPath);
+  }
+
   // Step 6c: Copy ingest prompt template to vault (alongside compile template)
   const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
   const ingestPromptDest = path.join(kbRoot, 'prompts', 'ingest.md');
@@ -346,6 +379,7 @@ export async function initCommand(options: { vaultPath?: string; json?: boolean 
       'kb/prompts/',
       'kb/reports/',
       'kb/CLAUDE.md',
+      'kb/index.md',
       'kb/prompts/compile.md',
       'kb/prompts/ingest.md',
       'kb/prompts/query.md',

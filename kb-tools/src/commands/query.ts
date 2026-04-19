@@ -47,9 +47,15 @@ export async function queryCommand(
     // 3. Handle --save flag
     if (options.save) {
       const kbRoot = resolveKbRoot(config.vault_path);
-      const savedPath = await fileQueryResult(kbRoot, topic, question, result.answer);
+      const savedPath = await fileQueryResult(
+        kbRoot,
+        config.vault_path,
+        topic,
+        question,
+        result.answer,
+      );
       console.log(pc.green(`Query result saved to ${savedPath}`));
-      console.log(pc.dim('(Will be included in next compile or ingest)'));
+      console.log(pc.dim('(Stored in wiki/queries/ — open in Obsidian to review)'));
       console.log('');
     }
 

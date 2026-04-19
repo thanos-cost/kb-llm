@@ -10,13 +10,12 @@
  *   3. Raw sources (original material -- only when budget allows)
  *
  * The LLM synthesizes a markdown answer with a Sources Consulted section,
- * and the result can optionally be filed back into raw/{topic}/reports/
- * so the knowledge compounds over time.
+ * and the result can optionally be filed into <topic>/wiki/queries/ so the
+ * exploration becomes a permanent part of the wiki alongside compiled pages.
  */
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import writeFileAtomic from 'write-file-atomic';
 
 import { resolveKbRoot } from './vault.js';
 import { loadPrompt } from './prompt-loader.js';
@@ -25,6 +24,9 @@ import { readTopicNotes } from './compiler.js';
 import { estimateTokens, formatTokenSummary } from './token-counter.js';
 import { appendLogEntry } from './activity-log.js';
 import { scanDirectory } from './compiler.js';
+import { safeWrite } from './safety.js';
+import { stringifyFrontmatter } from './frontmatter.js';
+import type { Frontmatter } from '../types/index.js';
 
 /** Options for the query pipeline. */
 export interface QueryOptions {
@@ -220,15 +222,15 @@ export async function queryTopic(
 }
 
 /**
- * File a query result back into the knowledge base as a report.
+ * File a query result into the knowledge base as a saved wiki entry.
  *
- * Writes to raw/{topic}/reports/ with source: query frontmatter so the
- * answer can be included in future compilations and ingestions.
- *
- * Uses writeFileAtomic directly (NOT safeWrite) because safeWrite blocks
- * writes to raw/ -- but reports are intentionally placed there.
+ * Writes to <topic>/wiki/queries/ with standard wiki frontmatter so the
+ * answer lives alongside compiled pages, remains discoverable in Obsidian,
+ * and passes `kb validate`. The raw/ boundary is strictly respected --
+ * nothing is ever written into raw/ by the system.
  *
  * @param kbRoot - Path to the kb/ root directory
+ * @param vaultPath - Path to the Obsidian vault root (for safeWrite boundary checks)
  * @param topic - The topic name
  * @param question - The original question
  * @param answer - The LLM-generated answer to file
@@ -236,12 +238,13 @@ export async function queryTopic(
  */
 export async function fileQueryResult(
   kbRoot: string,
+  vaultPath: string,
   topic: string,
   question: string,
   answer: string,
 ): Promise<string> {
-  const reportsDir = path.join(kbRoot, topic, 'raw', 'reports');
-  await fs.mkdir(reportsDir, { recursive: true });
+  const queriesDir = path.join(kbRoot, topic, 'wiki', 'queries');
+  await fs.mkdir(queriesDir, { recursive: true });
 
   // Generate filename: query-YYYY-MM-DD-slug.md
   const date = new Date().toISOString().split('T')[0];
@@ -251,22 +254,28 @@ export async function fileQueryResult(
     .replace(/^-+|-+$/g, '')
     .slice(0, 50);
   const filename = `query-${date}-${slug}.md`;
-  const filePath = path.join(reportsDir, filename);
+  const filePath = path.join(queriesDir, filename);
 
-  const content = [
-    '---',
-    'source: query',
-    `date: ${date}`,
-    `question: "${question}"`,
-    '---',
-    '',
+  // Use the standard wiki frontmatter schema so `kb validate` passes.
+  // raw_sources and concepts require min-1 entries; the literal 'query'
+  // marker identifies the page as a saved query rather than a compiled concept.
+  const frontmatter: Frontmatter = {
+    source: 'agent',
+    compiled: date,
+    raw_sources: ['query'],
+    concepts: ['query', slug || 'untitled'],
+  };
+
+  const body = [
     `# Query: ${question}`,
+    '',
+    `**Question:** ${question}`,
     '',
     answer,
     '',
   ].join('\n');
 
-  await writeFileAtomic(filePath, content, { encoding: 'utf8' });
+  await safeWrite(filePath, stringifyFrontmatter(frontmatter, body), vaultPath);
 
   return filePath;
 }

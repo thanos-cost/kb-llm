@@ -73,7 +73,7 @@ program
   .description('Query the knowledge base on a topic')
   .argument('<topic>', 'Topic name to query against')
   .argument('<question>', 'The question to answer (use quotes)')
-  .option('--save', 'Save the result to raw/{topic}/reports/ for future compilation')
+  .option('--save', 'Save the result to {topic}/wiki/queries/ as a permanent wiki entry')
   .option('--prompt <name>', 'Prompt template name (default: query)')
   .option('--model <model>', 'Claude model to use')
   .option('--json', 'Output results as JSON')
