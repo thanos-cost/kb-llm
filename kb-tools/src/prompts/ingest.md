@@ -20,8 +20,10 @@ disrupting the existing structure.
 You will receive:
 1. **Topic name** -- the subject being updated
 2. **Existing wiki pages** -- the CURRENT state of the wiki. PRESERVE THESE.
-3. **New source file** -- the single source to integrate
+3. **New source to integrate** -- either a raw source (in `raw/`) or a personal note (in `notes/`). The CLI will tell you which kind it is and how to cite it.
 4. **Existing vault files** -- for creating valid [[wikilinks]]
+
+Personal notes carry the same weight as raw sources -- they represent the user's own thinking. The only difference is the citation format (see below).
 
 ## Output Format
 
@@ -87,7 +89,15 @@ thinking, observations, and insights. Treat them as first-class source material.
 
 ## Source Citation Rules (CRITICAL)
 
-Every paragraph must be traceable to the exact location in the raw source material. This is the most important rule -- wiki pages are useless without traceability.
+Every paragraph must be traceable to the exact location in the source material. This is the most important rule -- wiki pages are useless without traceability.
+
+### Personal notes
+
+If the new source is a personal note (the CLI will indicate this above), cite it using the `(personal note)` marker rather than the raw-source format:
+
+> Letting go of outcomes feels less like resignation and more like trust ((personal note, [[notes/2026-04-27|2026-04-27 reflection]])).
+
+Use this format anywhere you draw on the note's content. Do NOT cite a personal note as if it were a raw source.
 
 ### Citation format by source type
 

@@ -104,6 +104,7 @@ export async function ingestTopic(
   // --- Stage 1: Resolve vault, verify topic exists ---
   const wikiDir = path.join(kbRoot, topic, 'wiki');
   const rawDir = path.join(kbRoot, topic, 'raw');
+  const notesDir = path.join(kbRoot, topic, 'notes');
 
   // Topic must have either existing wiki pages or raw sources
   let wikiDirExists = true;
@@ -114,6 +115,21 @@ export async function ingestTopic(
   if (!wikiDirExists && !rawDirExists) {
     throw new Error(
       `Topic not found: no wiki pages at ${topic}/wiki/ and no raw sources at ${topic}/raw/`,
+    );
+  }
+
+  // Determine whether the source is a raw file or a personal note based on
+  // its location inside the topic. The citation style and prompt framing
+  // differ between the two.
+  const absoluteSource = path.resolve(sourceFile);
+  let sourceKind: 'raw' | 'note';
+  if (absoluteSource.startsWith(path.resolve(rawDir) + path.sep)) {
+    sourceKind = 'raw';
+  } else if (absoluteSource.startsWith(path.resolve(notesDir) + path.sep)) {
+    sourceKind = 'note';
+  } else {
+    throw new Error(
+      `Source file must live inside ${topic}/raw/ or ${topic}/notes/. Got: ${sourceFile}`,
     );
   }
 
@@ -144,9 +160,9 @@ export async function ingestTopic(
 
   // --- Stage 3: Read the single new source file ---
   const sourceContent = await fs.readFile(sourceFile, 'utf8');
-  const sourceRelativePath = `raw/${path.basename(sourceFile)}`;
+  const sourceRelativePath = `${sourceKind === 'raw' ? 'raw' : 'notes'}/${path.basename(sourceFile)}`;
 
-  console.log(`Ingesting source: ${path.basename(sourceFile)}`);
+  console.log(`Ingesting ${sourceKind === 'raw' ? 'source' : 'note'}: ${path.basename(sourceFile)}`);
 
   // --- Stage 4: Check context limits ---
   // Notes are NOT read during ingestion -- they're already synthesized into the
@@ -177,7 +193,17 @@ export async function ingestTopic(
   }
 
   // New source SECOND
-  fullPrompt += '\n## New Source to Integrate\n\n';
+  if (sourceKind === 'raw') {
+    fullPrompt += '\n## New Raw Source to Integrate\n\n';
+    fullPrompt += 'Cite this source using the standard raw-source citation format described in the prompt.\n\n';
+  } else {
+    fullPrompt += '\n## New Personal Note to Integrate\n\n';
+    fullPrompt +=
+      'This is a personal note from the user, not a published source. ' +
+      'Treat it as first-class material with the same weight as a published source, but cite it using the personal-note format: ' +
+      `e.g., "(personal note, [[${sourceRelativePath.replace(/\.md$/, '')}|short label]])". ` +
+      'Do NOT cite it as a raw source.\n\n';
+  }
   fullPrompt += `### File: ${sourceRelativePath}\n\n${sourceContent}\n\n`;
 
   // Vault files list for link resolution
@@ -271,6 +297,19 @@ export async function ingestTopic(
       const f = file as string;
       augmentedFiles.add(`raw/${f}`);
       augmentedFiles.add(`raw/${f.replace(/\.[^.]+$/, '')}`);
+    }
+  }
+
+  // Same for notes — when ingesting a personal note, the LLM generates
+  // citations like [[notes/2026-04-27|My Reflection]] which need to resolve.
+  let notesDirExists = true;
+  try { await fs.access(notesDir); } catch { notesDirExists = false; }
+  if (notesDirExists) {
+    const noteFiles = await fs.readdir(notesDir, { recursive: true });
+    for (const file of noteFiles) {
+      const f = file as string;
+      augmentedFiles.add(`notes/${f}`);
+      augmentedFiles.add(`notes/${f.replace(/\.[^.]+$/, '')}`);
     }
   }
 
